@@ -2,24 +2,24 @@
 
 ## 1. Decide Number of Roles
 
-User ---->
+Single `users` collection with `role` field (`enum: ["Donor", "Receiver"]`) ---->
 
-1. **Donor** – A user who donates surplus resources such as food, clothes, books and essential supplies.
+1. **Donor** – A user who donates surplus resources such as food, clothes, books, educational supplies, and household essentials.
 2. **Receiver** – A user who searches for available resources and requests the resources they need.
 
-## 2. Decide the Routes for Each User
+## 2. Decide the Frontend Routes for Each User (React Router)
 
-### Common Routes
-
-/Register ----> To create a new user account.
-
-/Login ----> To authenticate an existing user.
+### Common & Shared Routes
 
 / ----> Home page.
 
 /About ----> To display information about the SurplusLink platform.
 
 /Contact ----> To contact the platform team.
+
+/Register ----> To create a new user account (select role: Donor or Receiver).
+
+/Login ----> To authenticate an existing user and redirect by role.
 
 /Profile ----> To view and update user profile.
 
@@ -43,95 +43,85 @@ User ---->
 
 /Receiver/Dashboard ----> To view receiver activities and requested resources.
 
-/Receiver/ExploreResources ----> To explore all available resources.
+/Receiver/ExploreResources ----> To explore and filter all available resources.
 
 /Receiver/Resource/:id ----> To view complete details of a specific resource.
 
-/Receiver/MyRequests ----> To track all resource requests.
+/Receiver/MyRequests ----> To track all resource requests sent by the receiver.
 
 /Receiver/ReceivedResources ----> To view successfully collected resources.
 
-### Additional Resource Routes
+## 3. Deciding the Backend API Endpoints & Methods (Express.js)
 
-/Resources ----> To display all available resources.
+### Common User & Auth Routes (Single users Collection — No Separate Donor/Receiver User Routes)
 
-/Resources/:id ----> To display details of a specific resource.
+/register -------- POST -------- Register a new user (Donor or Receiver via role field) with hashed password.
 
-/Resources/:category ----> To filter resources based on category.
+/login -------- POST -------- Authenticate user credentials and return JWT token + user role.
 
-/Resources/:location ----> To find resources based on location.
+/profile/:id -------- GET -------- Fetch logged-in user profile details from users collection.
 
-## 3. Deciding the Methods for Each Route
+/profile/:id -------- PUT -------- Update logged-in user profile details in users collection.
 
-/Register -------- POST -------- Store new user details in the database.
+### Resource Management Routes
 
-/Login -------- POST -------- Validate user credentials and generate JWT token.
+/resources -------- POST -------- Add a new surplus resource to the database (Donor).
 
-/Profile -------- GET -------- Get the logged-in user's profile.
+/resources -------- GET -------- Display all available resources (supports query filters like ?category=...&district=...).
 
-/Profile -------- PUT -------- Update user profile information.
+/resources/:id -------- GET -------- Get complete details of a specific resource.
 
-/Notifications -------- GET -------- Display notifications for the logged-in user.
+/resources/donor/:donorId -------- GET -------- Display all resources added by a specific donor.
 
-/Impact -------- GET -------- Display donation and redistribution statistics.
+/resources/:id -------- PATCH -------- Update resource details or availability status (Donor).
 
-/Donor/AddResource -------- POST -------- Add a new surplus resource to the database.
+/resources/:id -------- DELETE -------- Delete a resource added by the donor.
 
-/Donor/MyResources -------- GET -------- Display all resources added by the logged-in donor.
+### Request Lifecycle Routes
 
-/Resources -------- GET -------- Display all available resources in the database.
+/requests -------- POST -------- Allow a receiver to request an available resource.
 
-/Resources/:id -------- GET -------- Get details of a specific resource.
+/requests/donor/:donorId -------- GET -------- Display all requests received by a specific donor (populated with resourceId & receiverId).
 
-/Donor/MyResources/:id -------- PUT -------- Update resource information.
+/requests/receiver/:receiverId -------- GET -------- Display all requests made by a specific receiver (populated with resourceId & donorId).
 
-/Donor/MyResources/:id -------- DELETE -------- Delete a resource added by the donor.
+/requests/:id -------- GET -------- Display details of a specific request.
 
-/Donor/ReceivedRequests -------- GET -------- Display all requests received by the donor.
+/requests/:id/:status -------- PATCH -------- Update request status (Accepted, Rejected, Completed) by the donor.
 
-/Requests -------- POST -------- Allow a receiver to request a resource.
+/requests/:id -------- DELETE -------- Allow the receiver to cancel/delete a pending request.
 
-/Requests/MyRequests -------- GET -------- Display all requests made by the logged-in receiver.
+### Analytics & Platform Routes
 
-/Requests/:id -------- GET -------- Display details of a specific request.
+/impact -------- GET -------- Display overall donation and redistribution statistics.
 
-/Requests/:id/approve -------- PATCH -------- Allow the donor to approve a receiver's request.
-
-/Requests/:id/reject -------- PATCH -------- Allow the donor to reject a receiver's request.
-
-/Requests/:id/cancel -------- PATCH -------- Allow the receiver to cancel their pending request.
-
-/Requests/:id/collect -------- PATCH -------- Confirm successful collection of a resource.
-
-/Donor/DonationHistory -------- GET -------- Display completed donation records.
-
-/Receiver/ReceivedResources -------- GET -------- Display resources successfully collected by the receiver.
+/notifications/:userId -------- GET -------- Display notifications for the logged-in user.
 
 ## 4. Deciding Security
 
-1. For Register and Login routes, use JWT Authentication.
-2. During registration, hash user passwords using bcrypt before storing them in the database.
-3. After successful login, generate a JWT token.
-4. For all protected routes, use the JWT token to validate the logged-in user.
-5. Implement Role-Based Access Control (RBAC) to separate Donor and Receiver permissions.
-6. Only Donors can add, update and delete their own resources.
-7. Only the Donor who owns a resource can approve or reject requests for that resource.
-8. Only Receivers can request available resources.
-9. Receivers can view and manage only their own requests.
-10. Validate all user inputs to prevent invalid or malicious data.
-11. Prevent unauthorized access to other users' information.
-12. Use environment variables to store sensitive information such as JWT secrets and database credentials.
+1. Use JWT (JSON Web Token) authentication for Register and Login flows.
+2. Hash user passwords using bcrypt before storing them in MongoDB.
+3. Generate a signed JWT token upon successful login.
+4. Validate JWT tokens on protected routes to verify authenticated users.
+5. Implement Role-Based Access Control (RBAC) using the user's role field (Donor vs. Receiver).
+6. Restrict resource creation, editing, and deletion strictly to the owning Donor.
+7. Allow only the resource owner (Donor) to approve or reject incoming requests.
+8. Allow only Receiver accounts to submit resource requests and cancel their own pending requests.
+9. Validate all request payloads using Mongoose schema validation (required, enum, min, unique).
+10. Store sensitive configuration such as JWT_SECRET and MongoDB connection URI in .env environment variables.
 
-## 5. Deciding Database Collections
+## 5. Deciding Database Collections (MongoDB + Mongoose)
 
-Using MongoDB, create the following collections:
+### Core Implemented Collections
 
-1. **users** – To store Donor and Receiver registration details, login credentials, roles and profile information.
-2. **resources** – To store donated resource details, category, quantity, location, images, availability and expiry date.
-3. **requests** – To store receiver requests, requested quantity, donor ID, receiver ID and request status.
-4. **notifications** – To store request updates, approvals, rejections and collection notifications.
-5. **feedback** – To store ratings, reviews and feedback from Donors and Receivers.
-6. **transactions** – To store completed resource collection and redistribution records.
+1. **users** – Single collection for both Donor and Receiver accounts with name, age, email, password, role (Donor / Receiver), phone, address, city, state, pincode, profileImage, isVerified, and isActive.
+2. **resources** – Stores donated resource details, title, description, category, quantity, unit, district/city/area, image URL, expiry date, availability status, and donorId reference to users.
+3. **requests** – Stores receiver requests linking resourceId (to resources), receiverId (to users), and donorId (to users), along with requestedQuantity, message, and status (Pending, Accepted, Rejected, Completed).
+
+### Extended / Future Module Collections
+
+4. **notifications** – Stores alerts for new requests, status updates, and collection confirmations.
+5. **feedback** – Stores post-collection ratings and reviews between Donors and Receivers.
 
 ## 6. Deciding Resource Categories
 
@@ -140,49 +130,44 @@ Using MongoDB, create the following collections:
 3. Books
 4. Educational Supplies
 5. Household Essentials
-6. Other Useful Resources
+6. Others
 
 ## 7. Deciding the Main Workflow
 
-1. Donor registers and logs into the SurplusLink platform.
-2. Donor adds surplus resources with name, category, quantity, description, location, image and availability or expiry details.
-3. The resource is stored in the MongoDB database.
-4. Receiver registers and logs into the platform.
-5. Receiver explores available resources.
-6. Receiver searches and filters resources based on category and location.
-7. Receiver views the complete details of a selected resource.
-8. Receiver sends a request by specifying the required quantity.
-9. The request is stored in the database with Pending status.
-10. Donor receives a notification about the new request.
-11. Donor approves or rejects the request.
-12. Receiver receives a notification about the request status.
-13. If approved, the Donor and Receiver coordinate the collection.
-14. After successful collection, the Receiver confirms the collection.
-15. The request and resource availability status are updated.
-16. The completed redistribution is stored in the transaction history.
-17. Donor and Receiver can provide feedback and ratings.
-18. The Impact Dashboard displays total donations, completed requests and redistributed resources.
+1. Donor registers and logs into the SurplusLink platform (role set as Donor in users collection).
+2. Donor adds surplus resources with title, category, quantity, unit, description, location (district, city, area), image, and optional expiry date.
+3. The resource is saved in the MongoDB resources collection linked to the Donor's ObjectId.
+4. Receiver registers and logs into the platform (role set as Receiver in users collection).
+5. Receiver explores available resources on the Explore Resources page.
+6. Receiver filters resources by category and location (district / city).
+7. Receiver views the complete details of a selected resource along with Donor contact details.
+8. Receiver submits a request specifying the required quantity and message.
+9. The request is stored in the requests collection with default status Pending.
+10. Donor views incoming requests on the Received Requests page and updates status to Accepted or Rejected.
+11. If Accepted, Donor and Receiver coordinate pickup/handover using shared contact and location details.
+12. After successful handover, the request status is marked as Completed and resource availability is updated.
+13. Completed records appear in Donor Donation History and Receiver Received Resources, contributing to the Impact Dashboard metrics.
 
 ## 8. Deciding the Technology Stack
 
 **Frontend:**
 - React.js
-- HTML5
-- CSS3
-- JavaScript
+- HTML5, CSS3, JavaScript (ES6+)
 - Tailwind CSS
+- React Router DOM & Axios
 
 **Backend:**
 - Node.js
 - Express.js
 
-**Database:**
+**Database & ODM:**
 - MongoDB
+- Mongoose
 
-**Authentication and Security:**
-- JWT Authentication
+**Authentication & Security:**
+- JSON Web Tokens (JWT)
 - bcrypt Password Hashing
-- Role-Based Access Control
+- Role-Based Access Control (RBAC)
 
 **Development and Testing Tools:**
 - Visual Studio Code
@@ -193,67 +178,65 @@ Using MongoDB, create the following collections:
 ## 9. Deciding the Main Frontend Pages
 
 **Common Pages:**
-1. Home
-2. About Us
-3. Login
-4. Register
-5. Contact Us
+1. Home (/)
+2. About Us (/About)
+3. Login (/Login)
+4. Register (/Register)
+5. Contact Us (/Contact)
 
 **Donor Pages:**
-6. Donor Dashboard
-7. Add Resource
-8. My Resources
-9. Received Requests
-10. Donation History
+6. Donor Dashboard (/Donor/Dashboard)
+7. Add Resource (/Donor/AddResource)
+8. My Resources (/Donor/MyResources)
+9. Received Requests (/Donor/ReceivedRequests)
+10. Donation History (/Donor/DonationHistory)
 
 **Receiver Pages:**
-11. Receiver Dashboard
-12. Explore Resources
-13. Resource Details
-14. My Requests
-15. Received Resources
+11. Receiver Dashboard (/Receiver/Dashboard)
+12. Explore Resources (/Receiver/ExploreResources)
+13. Resource Details (/Receiver/Resource/:id)
+14. My Requests (/Receiver/MyRequests)
+15. Received Resources (/Receiver/ReceivedResources)
 
 **Shared Pages:**
-16. Notifications
-17. User Profile
-18. Impact Dashboard
+16. Notifications (/Notifications)
+17. User Profile (/Profile)
+18. Impact Dashboard (/Impact)
 
 **Total Number of Pages: 18**
 
 ## 10. Advanced Features
 
-1. Location-Based Resource Matching – Find nearby available resources.
-2. Smart Search and Filters – Search resources by name, category and location.
-3. Real-Time Notifications – Notify users about requests and status changes.
-4. Resource Expiry Alerts – Notify donors about resources nearing their expiry date.
-5. QR Code Collection Verification – Verify successful resource collection.
-6. Impact Analytics Dashboard – Display total resources donated and successfully redistributed.
-7. Trust and Rating System – Allow users to rate completed interactions.
-8. Resource Availability Tracking – Automatically update available quantities after approved collections.
-9. Secure User Authentication – Protect accounts and user information.
-10. Responsive Design – Support desktop, tablet and mobile devices.
+1. Location-Based Resource Filtering – Filter available resources by district, city, and area.
+2. Smart Search & Category Filters – Search resources by title, category, and availability status.
+3. Role-Based Dashboards – Dedicated analytics and workflows for Donors and Receivers.
+4. Resource Expiry Tracking – Track expiry dates for perishable food and essential items.
+5. Impact Analytics Dashboard – Display total resources listed, active requests, and completed redistributions.
+6. Resource Availability Lifecycle – Track resource status (Available, Reserved, Completed) across the request lifecycle.
+7. Secure Authentication & RBAC – JWT-protected routes with role-specific UI and API access.
+8. Responsive UI Design – Mobile, tablet, and desktop compatible layout built with Tailwind CSS.
 
 ## 11. Project Architecture
 
-React.js Frontend  
-        |  
-        | REST API Requests  
-        |  
-Node.js + Express.js Backend  
-        |  
-        | Database Operations  
-        |  
-MongoDB Database
+React.js Frontend (18 Pages, Role-Based Routing)
+        |
+        | REST API Requests (JSON over HTTP + JWT)
+        |
+Node.js + Express.js Backend (Controllers & Routes)
+        |
+        | Mongoose ODM Queries (.populate & Validation)
+        |
+MongoDB Database (users, resources, requests)
 
 ## 12. Expected Project Outcome
 
-SurplusLink aims to create a centralized platform that connects Donors with Receivers and helps redistribute surplus resources to people who need them. It reduces resource wastage, improves accessibility and encourages a sustainable and supportive community.
+SurplusLink provides a centralized full-stack platform that connects Donors with Receivers to redistribute surplus resources efficiently within local communities. It reduces resource wastage, improves access to essential items, and promotes sustainable community support.
 
 **Project Name:** SurplusLink  
-**Project Type:** Full-Stack Web Application  
-**User Roles:** Donor and Receiver  
+**Project Type:** Full-Stack MERN Web Application  
+**User Roles:** Donor and Receiver (Single users collection with RBAC)  
 **Frontend Pages:** 18  
-**Frontend:** React.js  
+**Frontend:** React.js + Tailwind CSS  
 **Backend:** Node.js + Express.js  
-**Database:** MongoDB  
-**Authentication:** JWT Authentication
+**Database:** MongoDB + Mongoose  
+**Authentication:** JWT + bcrypt

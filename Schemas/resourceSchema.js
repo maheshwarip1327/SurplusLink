@@ -26,7 +26,6 @@ let resourceSchema = mongoose.Schema({
     },
     image:{
         type:String,
-        required:[true,"Image Is Required"]
     },
     district:{
         type:String,
@@ -41,9 +40,8 @@ let resourceSchema = mongoose.Schema({
         required:[true,"Area Is Required"]
     },
     expiryDate:{
-        type:Date,
-        required:[true,"Expiry Date Is Required"],
-        default:null
+        type:String,
+        default:new Date().toLocaleDateString()
     },
     status:{
         type:String,
@@ -52,7 +50,8 @@ let resourceSchema = mongoose.Schema({
         default:"Available"
     },
     donorId:{
-        type:String,
+        type:mongoose.Schema.Types.ObjectId,
+        "ref":"users",
         required:[true,"Donor Id Is Required"]
     }
 })
