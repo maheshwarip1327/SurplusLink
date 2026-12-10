@@ -2,10 +2,10 @@ const express = require('express');
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken')
-const userModel = require('./Schemas/userSchema');
-const resourceModel = require('./Schemas/resourceSchema');
-const requestModel = require('./Schemas/requestSchema');
-const reportModel = require('./Schemas/reportSchema');
+const userModel = require('./models/userSchema');
+const resourceModel = require('./models/resourceSchema');
+const requestModel = require('./models/requestSchema');
+const reportModel = require('./models/reportSchema');
 require('dotenv').config();
 const helmet = require('helmet');
 const limiter = require('express-rate-limit');
@@ -45,7 +45,7 @@ function middleware(req,res,next){
             jwt.verify(token,process.env.secret_key,async(err,success)=>{
                 if(success){
                     try{
-                        let user = await userModel.findOne({email:success})
+                        let user = await userModel.findOne({email:success.email})
                         if(!user || !user.isActive){
                             return res.status(401).send({"message":"User Not Found Or Inactive"})
                         }
@@ -105,7 +105,7 @@ app.post("/login",async(req,res)=>{
         else{
            bcrypt.compare(userData.password,data.password,(err,success)=>{
             if(success){
-                jwt.sign(userData.email,process.env.secret_key,(err,token)=>{
+                jwt.sign({id:data._id,role:data.role,email:data.email},process.env.secret_key,(err,token)=>{
                     if(token){
                         res.send({"message":"User Login Sucessful","Token":token})
                     }
