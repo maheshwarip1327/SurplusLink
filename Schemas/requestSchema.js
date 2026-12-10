@@ -1,3 +1,4 @@
+
 const mongoose = require('mongoose')
 
 const requestSchema = new mongoose.Schema({
@@ -28,7 +29,22 @@ const requestSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ["Pending", "Accepted", "Rejected", "Completed"],
+        enum: ["Pending", "Accepted", "Rejected", "Completed", "Cancelled"],
+        default: "Pending"
+    },
+    volunteerId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "users",
+        default: null
+    },
+    pickupStatus: {
+        type: String,
+        enum: ["Pending", "Picked Up"],
+        default: "Pending"
+    },
+    deliveryStatus: {
+        type: String,
+        enum: ["Pending", "Delivered"],
         default: "Pending"
     }
 }, { timestamps: true })

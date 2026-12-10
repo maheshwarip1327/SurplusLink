@@ -2,126 +2,288 @@
 
 ## 1. Decide Number of Roles
 
-Single `users` collection with `role` field (`enum: ["Donor", "Receiver"]`) ---->
+A single `users` collection with a `role` field (`enum: ["Donor", "Receiver", "Volunteer", "Admin"]`) is used to manage all user accounts.
 
 1. **Donor** – A user who donates surplus resources such as food, clothes, books, educational supplies, and household essentials.
 2. **Receiver** – A user who searches for available resources and requests the resources they need.
+3. **Volunteer** – A user who helps coordinate resource pickup and delivery between Donors and Receivers.
+4. **Admin** – A platform administrator who manages users, verifies resources, reviews reports, and assigns Volunteers.
+
+### Role Responsibilities
+
+**Donor:**
+- Register and manage their account.
+- Add surplus resources.
+- View and manage their own resources.
+- View requests received from Receivers.
+- Accept or reject resource requests.
+- View completed donation history.
+
+**Receiver:**
+- Register and manage their account.
+- Explore available and verified resources.
+- Search and filter resources.
+- Request required resources.
+- Track request status.
+- Report suspicious resources.
+- View received resources.
+
+**Volunteer:**
+- View assigned pickup and delivery requests.
+- View resource and Receiver details required for delivery.
+- Update pickup status.
+- Update delivery status.
+
+**Admin:**
+- Manage user accounts.
+- Verify Donor, Receiver, and Volunteer accounts.
+- Activate or deactivate user accounts.
+- Verify or reject submitted resources.
+- Review reports submitted by Receivers.
+- Assign verified Volunteers to accepted requests.
+- Monitor platform activities.
+
+**Important:** Admin accounts must be created manually through a secure database setup or seed process. Public registration must not allow users to create Admin accounts.
+
+---
 
 ## 2. Decide the Frontend Routes for Each User (React Router)
 
 ### Common & Shared Routes
 
-/ ----> Home page.
+/ --------------------> Home page.
 
-/About ----> To display information about the SurplusLink platform.
+/About --------------------> To display information about the SurplusLink platform.
 
-/Contact ----> To contact the platform team.
+/Contact --------------------> To contact the platform team.
 
-/Register ----> To create a new user account (select role: Donor or Receiver).
+/Register --------------------> To create a new user account (Donor, Receiver, or Volunteer).
 
-/Login ----> To authenticate an existing user and redirect by role.
+/Login --------------------> To authenticate an existing user and redirect according to role.
 
-/Profile ----> To view and update user profile.
+/Profile --------------------> To view and update user profile.
 
-/Notifications ----> To display user notifications.
+/Notifications --------------------> To display user notifications.
 
-/Impact ----> To view the overall impact of resource redistribution.
+/Impact --------------------> To view the overall impact of resource redistribution.
 
 ### Donor Routes
 
-/Donor/Dashboard ----> To view donation statistics and activities.
+/Donor/Dashboard --------------------> To view donation statistics and activities.
 
-/Donor/AddResource ----> To add a new surplus resource.
+/Donor/AddResource --------------------> To add a new surplus resource.
 
-/Donor/MyResources ----> To view all resources added by the donor.
+/Donor/MyResources --------------------> To view all resources added by the Donor.
 
-/Donor/ReceivedRequests ----> To view requests received from receivers.
+/Donor/ReceivedRequests --------------------> To view requests received from Receivers.
 
-/Donor/DonationHistory ----> To view completed donation history.
+/Donor/DonationHistory --------------------> To view completed donation history.
 
 ### Receiver Routes
 
-/Receiver/Dashboard ----> To view receiver activities and requested resources.
+/Receiver/Dashboard --------------------> To view Receiver activities and requested resources.
 
-/Receiver/ExploreResources ----> To explore and filter all available resources.
+/Receiver/ExploreResources --------------------> To explore and filter all available resources.
 
-/Receiver/Resource/:id ----> To view complete details of a specific resource.
+/Receiver/Resource/:id --------------------> To view complete details of a specific resource.
 
-/Receiver/MyRequests ----> To track all resource requests sent by the receiver.
+/Receiver/MyRequests --------------------> To track all resource requests sent by the Receiver.
 
-/Receiver/ReceivedResources ----> To view successfully collected resources.
+/Receiver/ReceivedResources --------------------> To view successfully collected resources.
+
+### Volunteer Routes
+
+/Volunteer/Dashboard --------------------> To view assigned delivery activities.
+
+/Volunteer/AssignedRequests --------------------> To view requests assigned by the Admin.
+
+/Volunteer/Request/:id --------------------> To view pickup and delivery details of an assigned request.
+
+### Admin Routes
+
+/Admin/Dashboard --------------------> To view overall platform activities and statistics.
+
+/Admin/ManageUsers --------------------> To manage and verify user accounts.
+
+/Admin/VerifyResources --------------------> To review and verify submitted resources.
+
+/Admin/ManageReports --------------------> To review reports submitted by Receivers.
+
+/Admin/AssignVolunteers --------------------> To assign Volunteers to accepted requests.
+
+**Total Planned Frontend Pages: 25**
+
+---
 
 ## 3. Deciding the Backend API Endpoints & Methods (Express.js)
 
-### Common User & Auth Routes (Single users Collection — No Separate Donor/Receiver User Routes)
+### Common User & Authentication Routes
 
-/register -------- POST -------- Register a new user (Donor or Receiver via role field) with hashed password.
+Single `users` collection is used for Donor, Receiver, Volunteer, and Admin accounts.
 
-/login -------- POST -------- Authenticate user credentials and return JWT token + user role.
-
-/profile/:id -------- GET -------- Fetch logged-in user profile details from users collection.
-
-/profile/:id -------- PUT -------- Update logged-in user profile details in users collection.
+| API Endpoint | Method | Description |
+|---|---|---|
+| /register | POST | Register a new user with hashed password. |
+| /login | POST | Authenticate user credentials and return JWT token. |
 
 ### Resource Management Routes
 
-/resources -------- POST -------- Add a new surplus resource to the database (Donor).
-
-/resources -------- GET -------- Display all available resources (supports query filters like ?category=...&district=...).
-
-/resources/:id -------- GET -------- Get complete details of a specific resource.
-
-/resources/donor/:donorId -------- GET -------- Display all resources added by a specific donor.
-
-/resources/:id -------- PATCH -------- Update resource details or availability status (Donor).
-
-/resources/:id -------- DELETE -------- Delete a resource added by the donor.
+| API Endpoint | Method | Description |
+|---|---|---|
+| /resources | GET | Display available and verified resources. |
+| /resources | POST | Add a new resource (Donor). |
+| /resources/donor/:donorId | GET | Display resources added by a specific Donor. |
+| /resources/:id | GET | Get complete details of a specific resource. |
+| /resources/:id | PATCH | Update resource details (owning Donor). |
+| /resources/:id | DELETE | Delete a resource (owning Donor or Admin). |
 
 ### Request Lifecycle Routes
 
-/requests -------- POST -------- Allow a receiver to request an available resource.
+| API Endpoint | Method | Description |
+|---|---|---|
+| /requests | POST | Allow a Receiver to request an available resource. |
+| /requests/donor/:donorId | GET | Display requests received by a Donor. |
+| /requests/receiver/:receiverId | GET | Display requests sent by a Receiver. |
+| /requests/:id | GET | Display details of a specific request. |
+| /requests/:id/:status | PATCH | Allow the Donor to accept or reject a request. |
+| /requests/:id | DELETE | Allow the Receiver to cancel or delete their own pending request. |
 
-/requests/donor/:donorId -------- GET -------- Display all requests received by a specific donor (populated with resourceId & receiverId).
+### Admin Management Routes
 
-/requests/receiver/:receiverId -------- GET -------- Display all requests made by a specific receiver (populated with resourceId & donorId).
+| API Endpoint | Method | Description |
+|---|---|---|
+| /admin/users/:id/verify | PATCH | Verify or unverify a user account. |
+| /admin/users/:id/active | PATCH | Activate or deactivate a user account. |
+| /admin/resources/:id/verify | PATCH | Verify or reject a submitted resource. |
+| /admin/requests/:id/assign/:volunteerId | PATCH | Assign a verified Volunteer to an accepted request. |
+| /admin/reports | GET | Display all reports submitted by Receivers. |
+| /admin/reports/:id | PATCH | Update the status of a submitted report. |
 
-/requests/:id -------- GET -------- Display details of a specific request.
+### Volunteer Management Routes
 
-/requests/:id/:status -------- PATCH -------- Update request status (Accepted, Rejected, Completed) by the donor.
+| API Endpoint | Method | Description |
+|---|---|---|
+| /requests/volunteer/:volunteerId | GET | Display requests assigned to a Volunteer. |
+| /volunteer/requests/:id/pickup | PATCH | Update pickup status after collecting the resource. |
+| /volunteer/requests/:id/delivery | PATCH | Update delivery status after handing over the resource. |
 
-/requests/:id -------- DELETE -------- Allow the receiver to cancel/delete a pending request.
+### Report Management Routes
 
-### Analytics & Platform Routes
+| API Endpoint | Method | Description |
+|---|---|---|
+| /reports | POST | Allow a Receiver to report a suspicious resource. |
 
-/impact -------- GET -------- Display overall donation and redistribution statistics.
+### Future Backend APIs
 
-/notifications/:userId -------- GET -------- Display notifications for the logged-in user.
+| API Endpoint | Method | Description |
+|---|---|---|
+| /profile/:id | GET | Fetch logged-in user profile details. |
+| /profile/:id | PUT | Update user profile details. |
+| /notifications/:userId | GET | Display notifications for the logged-in user. |
+| /impact | GET | Display overall donation and redistribution statistics. |
+
+**Note:** The Future Backend APIs are planned for later implementation. They are not included in the currently implemented `index.js` endpoints.
+
+---
 
 ## 4. Deciding Security
 
-1. Use JWT (JSON Web Token) authentication for Register and Login flows.
+1. Use JWT (JSON Web Token) authentication for Login and protected routes.
 2. Hash user passwords using bcrypt before storing them in MongoDB.
 3. Generate a signed JWT token upon successful login.
-4. Validate JWT tokens on protected routes to verify authenticated users.
-5. Implement Role-Based Access Control (RBAC) using the user's role field (Donor vs. Receiver).
-6. Restrict resource creation, editing, and deletion strictly to the owning Donor.
+4. Validate JWT tokens using middleware to verify authenticated users.
+5. Implement Role-Based Access Control (RBAC) using the user's role field.
+6. Restrict resource creation, editing, and deletion to the owning Donor or authorized Admin.
 7. Allow only the resource owner (Donor) to approve or reject incoming requests.
 8. Allow only Receiver accounts to submit resource requests and cancel their own pending requests.
-9. Validate all request payloads using Mongoose schema validation (required, enum, min, unique).
-10. Store sensitive configuration such as JWT_SECRET and MongoDB connection URI in .env environment variables.
+9. Allow only verified and active users to perform permitted platform activities.
+10. Verify resources through Admin approval before displaying them to Receivers.
+11. Allow only Admin accounts to manage user verification, resource verification, reports, and Volunteer assignments.
+12. Allow only assigned Volunteers to update pickup and delivery status.
+13. Validate all request payloads using Mongoose schema validation (required, enum, min, unique).
+14. Use Helmet to add HTTP security headers.
+15. Use express-rate-limit to restrict repeated Login and Register attempts.
+16. Store sensitive configuration such as JWT secret key and MongoDB connection URI in `.env` environment variables.
+17. Prevent unauthorized users from accessing other users' resources, requests, and account details.
+
+---
 
 ## 5. Deciding Database Collections (MongoDB + Mongoose)
 
-### Core Implemented Collections
+### Core Database Collections
 
-1. **users** – Single collection for both Donor and Receiver accounts with name, age, email, password, role (Donor / Receiver), phone, address, city, state, pincode, profileImage, isVerified, and isActive.
-2. **resources** – Stores donated resource details, title, description, category, quantity, unit, district/city/area, image URL, expiry date, availability status, and donorId reference to users.
-3. **requests** – Stores receiver requests linking resourceId (to resources), receiverId (to users), and donorId (to users), along with requestedQuantity, message, and status (Pending, Accepted, Rejected, Completed).
+1. **users** – Stores Donor, Receiver, Volunteer, and Admin account details.
+
+   Fields:
+   - name
+   - age
+   - email
+   - password
+   - role
+   - phone
+   - address
+   - city
+   - state
+   - pincode
+   - profileImage
+   - isVerified
+   - isActive
+   - createdAt
+   - updatedAt
+
+2. **resources** – Stores surplus resource details submitted by Donors.
+
+   Fields:
+   - title
+   - description
+   - category
+   - quantity
+   - unit
+   - image
+   - district
+   - city
+   - area
+   - expiryDate
+   - status
+   - verificationStatus
+   - isActive
+   - donorId (reference to users)
+   - createdAt
+   - updatedAt
+
+3. **requests** – Stores resource requests submitted by Receivers.
+
+   Fields:
+   - resourceId (reference to resources)
+   - receiverId (reference to users)
+   - donorId (reference to users)
+   - requestedQuantity
+   - message
+   - status
+   - volunteerId (reference to users)
+   - pickupStatus
+   - deliveryStatus
+   - createdAt
+   - updatedAt
+
+4. **reports** – Stores reports submitted by Receivers about suspicious resources.
+
+   Fields:
+   - resourceId (reference to resources)
+   - reportedBy (reference to users)
+   - reason
+   - description
+   - status
+   - createdAt
+   - updatedAt
 
 ### Extended / Future Module Collections
 
-4. **notifications** – Stores alerts for new requests, status updates, and collection confirmations.
-5. **feedback** – Stores post-collection ratings and reviews between Donors and Receivers.
+5. **notifications** – Stores alerts for new requests, request status updates, resource verification, and delivery confirmations.
+
+6. **feedback** – Stores post-collection ratings and reviews between Donors and Receivers.
+
+---
 
 ## 6. Deciding Resource Categories
 
@@ -132,111 +294,327 @@ Single `users` collection with `role` field (`enum: ["Donor", "Receiver"]`) ----
 5. Household Essentials
 6. Others
 
+### Resource Availability Status
+
+1. Available
+2. Reserved
+3. Completed
+4. Expired
+
+### Resource Verification Status
+
+1. Pending
+2. Verified
+3. Rejected
+
+### Request Status
+
+1. Pending
+2. Accepted
+3. Rejected
+4. Completed
+5. Cancelled
+
+### Pickup Status
+
+1. Pending
+2. Picked Up
+
+### Delivery Status
+
+1. Pending
+2. Delivered
+
+### Report Status
+
+1. Pending
+2. Reviewed
+3. Resolved
+4. Rejected
+
+---
+
 ## 7. Deciding the Main Workflow
 
-1. Donor registers and logs into the SurplusLink platform (role set as Donor in users collection).
-2. Donor adds surplus resources with title, category, quantity, unit, description, location (district, city, area), image, and optional expiry date.
-3. The resource is saved in the MongoDB resources collection linked to the Donor's ObjectId.
-4. Receiver registers and logs into the platform (role set as Receiver in users collection).
-5. Receiver explores available resources on the Explore Resources page.
-6. Receiver filters resources by category and location (district / city).
-7. Receiver views the complete details of a selected resource along with Donor contact details.
-8. Receiver submits a request specifying the required quantity and message.
-9. The request is stored in the requests collection with default status Pending.
-10. Donor views incoming requests on the Received Requests page and updates status to Accepted or Rejected.
-11. If Accepted, Donor and Receiver coordinate pickup/handover using shared contact and location details.
-12. After successful handover, the request status is marked as Completed and resource availability is updated.
-13. Completed records appear in Donor Donation History and Receiver Received Resources, contributing to the Impact Dashboard metrics.
+1. Donor registers and logs into the SurplusLink platform.
+2. Admin verifies the Donor account.
+3. Verified Donor adds surplus resources with title, category, quantity, unit, description, district, city, area, image, and optional expiry date.
+4. The resource is stored in the MongoDB `resources` collection and linked to the Donor's ObjectId.
+5. Newly added resources are assigned the default verification status `Pending`.
+6. Admin reviews and verifies or rejects the submitted resources.
+7. Verified resources become available for Receivers to explore.
+8. Receiver registers and logs into the platform.
+9. Receiver explores available resources and filters them by category and location.
+10. Receiver views complete resource details and submits a request specifying the required quantity and message.
+11. The request is stored in the `requests` collection with default status `Pending`.
+12. Donor views incoming requests on the Received Requests page.
+13. Donor accepts or rejects the request.
+14. If accepted, the resource status changes to `Reserved`, and other pending requests for that resource are rejected.
+15. Admin assigns a verified Volunteer to the accepted request.
+16. Volunteer views the assigned request and collects the resource from the Donor.
+17. Volunteer updates the pickup status to `Picked Up`.
+18. Volunteer delivers the resource to the Receiver and updates the delivery status to `Delivered`.
+19. The request status changes to `Completed`, and the resource status changes to `Completed`.
+20. Completed records appear in the Donor Donation History and Receiver Received Resources pages.
+21. Receivers can report suspicious resources to the Admin.
+22. Admin reviews reports and updates their status.
+23. Completed redistributions contribute to the overall Impact Dashboard statistics.
+
+---
 
 ## 8. Deciding the Technology Stack
 
-**Frontend:**
-- React.js
-- HTML5, CSS3, JavaScript (ES6+)
-- Tailwind CSS
-- React Router DOM & Axios
+### Frontend
 
-**Backend:**
+- React.js
+- HTML5
+- CSS3
+- JavaScript (ES6+)
+- Tailwind CSS
+- React Router DOM
+- Axios
+
+### Backend
+
 - Node.js
 - Express.js
 
-**Database & ODM:**
+### Database & ODM
+
 - MongoDB
 - Mongoose
 
-**Authentication & Security:**
+### Authentication & Security
+
 - JSON Web Tokens (JWT)
 - bcrypt Password Hashing
 - Role-Based Access Control (RBAC)
+- Helmet
+- express-rate-limit
+- dotenv
 
-**Development and Testing Tools:**
+### Development and Testing Tools
+
 - Visual Studio Code
 - Postman
 - MongoDB Compass
 - Git and GitHub
 
+---
+
 ## 9. Deciding the Main Frontend Pages
 
-**Common Pages:**
+### Common Pages
+
 1. Home (/)
 2. About Us (/About)
 3. Login (/Login)
 4. Register (/Register)
 5. Contact Us (/Contact)
 
-**Donor Pages:**
+### Donor Pages
+
 6. Donor Dashboard (/Donor/Dashboard)
 7. Add Resource (/Donor/AddResource)
 8. My Resources (/Donor/MyResources)
 9. Received Requests (/Donor/ReceivedRequests)
 10. Donation History (/Donor/DonationHistory)
 
-**Receiver Pages:**
+### Receiver Pages
+
 11. Receiver Dashboard (/Receiver/Dashboard)
 12. Explore Resources (/Receiver/ExploreResources)
 13. Resource Details (/Receiver/Resource/:id)
 14. My Requests (/Receiver/MyRequests)
 15. Received Resources (/Receiver/ReceivedResources)
 
-**Shared Pages:**
+### Shared Pages
+
 16. Notifications (/Notifications)
 17. User Profile (/Profile)
 18. Impact Dashboard (/Impact)
 
-**Total Number of Pages: 18**
+### Admin Pages
+
+19. Admin Dashboard (/Admin/Dashboard)
+20. Manage Users (/Admin/ManageUsers)
+21. Verify Resources (/Admin/VerifyResources)
+22. Manage Reports (/Admin/ManageReports)
+23. Assign Volunteers (/Admin/AssignVolunteers)
+
+### Volunteer Pages
+
+24. Volunteer Dashboard (/Volunteer/Dashboard)
+25. Assigned Requests (/Volunteer/AssignedRequests)
+
+**Total Number of Planned Frontend Pages: 25**
+
+---
 
 ## 10. Advanced Features
 
-1. Location-Based Resource Filtering – Filter available resources by district, city, and area.
-2. Smart Search & Category Filters – Search resources by title, category, and availability status.
-3. Role-Based Dashboards – Dedicated analytics and workflows for Donors and Receivers.
-4. Resource Expiry Tracking – Track expiry dates for perishable food and essential items.
-5. Impact Analytics Dashboard – Display total resources listed, active requests, and completed redistributions.
-6. Resource Availability Lifecycle – Track resource status (Available, Reserved, Completed) across the request lifecycle.
-7. Secure Authentication & RBAC – JWT-protected routes with role-specific UI and API access.
-8. Responsive UI Design – Mobile, tablet, and desktop compatible layout built with Tailwind CSS.
+1. **Location-Based Resource Filtering** – Filter available resources by district, city, and area.
+2. **Smart Search & Category Filters** – Search resources by title, category, and availability status.
+3. **Role-Based Dashboards** – Dedicated dashboards and workflows for Donors, Receivers, Admins, and Volunteers.
+4. **Resource Expiry Tracking** – Track expiry dates for perishable food and essential items.
+5. **Impact Analytics Dashboard** – Display total resources listed, active requests, and completed redistributions.
+6. **Resource Availability Lifecycle** – Track resource status (Available, Reserved, Completed, Expired) across the request lifecycle.
+7. **Secure Authentication & RBAC** – JWT-protected routes with role-specific API access.
+8. **Resource Verification System** – Admin reviews and verifies resources before making them available to Receivers.
+9. **User Verification System** – Admin verifies user accounts and manages account activity.
+10. **Request Management System** – Donors can accept or reject requests submitted by Receivers.
+11. **Volunteer Assignment System** – Admin assigns verified Volunteers to accepted requests.
+12. **Pickup and Delivery Tracking** – Volunteers update pickup and delivery progress.
+13. **Resource Reporting System** – Receivers can report suspicious resources for Admin review.
+14. **Notification System** – Planned alerts for new requests, verification updates, and delivery confirmations.
+15. **Responsive UI Design** – Mobile, tablet, and desktop compatible layout built with Tailwind CSS.
 
-## 11. Project Architecture
+---
 
-React.js Frontend (18 Pages, Role-Based Routing)
-        |
-        | REST API Requests (JSON over HTTP + JWT)
-        |
-Node.js + Express.js Backend (Controllers & Routes)
-        |
-        | Mongoose ODM Queries (.populate & Validation)
-        |
-MongoDB Database (users, resources, requests)
+## 11. Project Folder Structure
+
+### Complete Project Structure
+
+```text
+SurplusLink/
+│
+├── Backend/
+│   │
+│   ├── node_modules/
+│   │
+│   ├── Schemas/
+│   │   ├── userSchema.js
+│   │   ├── resourceSchema.js
+│   │   ├── requestSchema.js
+│   │   └── reportSchema.js
+│   │
+│   ├── index.js
+│   ├── .env
+│   ├── .gitignore
+│   └── package.json
+│
+├── Frontend/
+│   │
+│   ├── node_modules/
+│   │
+│   ├── public/
+│   │
+│   ├── src/
+│   │   │
+│   │   ├── assets/
+│   │   │
+│   │   ├── components/
+│   │   │   ├── Navbar.jsx
+│   │   │   ├── Footer.jsx
+│   │   │   ├── Sidebar.jsx
+│   │   │   └── ProtectedRoute.jsx
+│   │   │
+│   │   ├── pages/
+│   │   │   │
+│   │   │   ├── Common/
+│   │   │   │   ├── Home.jsx
+│   │   │   │   ├── About.jsx
+│   │   │   │   ├── Contact.jsx
+│   │   │   │   ├── Register.jsx
+│   │   │   │   ├── Login.jsx
+│   │   │   │   ├── Profile.jsx
+│   │   │   │   ├── Notifications.jsx
+│   │   │   │   └── Impact.jsx
+│   │   │   │
+│   │   │   ├── Donor/
+│   │   │   │   ├── Dashboard.jsx
+│   │   │   │   ├── AddResource.jsx
+│   │   │   │   ├── MyResources.jsx
+│   │   │   │   ├── ReceivedRequests.jsx
+│   │   │   │   └── DonationHistory.jsx
+│   │   │   │
+│   │   │   ├── Receiver/
+│   │   │   │   ├── Dashboard.jsx
+│   │   │   │   ├── ExploreResources.jsx
+│   │   │   │   ├── ResourceDetails.jsx
+│   │   │   │   ├── MyRequests.jsx
+│   │   │   │   └── ReceivedResources.jsx
+│   │   │   │
+│   │   │   ├── Admin/
+│   │   │   │   ├── Dashboard.jsx
+│   │   │   │   ├── ManageUsers.jsx
+│   │   │   │   ├── VerifyResources.jsx
+│   │   │   │   ├── ManageReports.jsx
+│   │   │   │   └── AssignVolunteers.jsx
+│   │   │   │
+│   │   │   └── Volunteer/
+│   │   │       ├── Dashboard.jsx
+│   │   │       ├── AssignedRequests.jsx
+│   │   │       └── RequestDetails.jsx
+│   │   │
+│   │   ├── services/
+│   │   │   └── api.js
+│   │   │
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx
+│   │   │
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   └── index.css
+│   │
+│   ├── index.html
+│   └── package.json
+│
+├── project.txt
+└── README.md
+```
+
+### Backend Folder Description
+
+1. **Schemas** – Contains Mongoose schemas for users, resources, requests, and reports.
+2. **index.js** – Contains Express server configuration, authentication middleware, role-based authorization, and backend API endpoints.
+3. **.env** – Stores MongoDB connection URI and JWT secret key.
+4. **.gitignore** – Prevents node_modules and sensitive environment files from being uploaded to GitHub.
+5. **package.json** – Contains backend project dependencies and scripts.
+
+### Frontend Folder Description
+
+1. **assets** – Stores images, icons, logos, and other static assets.
+2. **components** – Contains reusable UI components such as Navbar, Footer, Sidebar, and ProtectedRoute.
+3. **pages** – Contains all application pages organized according to user roles.
+4. **services** – Handles API communication between React frontend and Express backend using Axios.
+5. **context** – Manages authentication state and logged-in user information.
+6. **App.jsx** – Defines application routes using React Router DOM.
+7. **main.jsx** – Entry point of the React application.
+8. **index.css** – Contains global styles and Tailwind CSS configuration.
+
+---
 
 ## 12. Expected Project Outcome
 
-SurplusLink provides a centralized full-stack platform that connects Donors with Receivers to redistribute surplus resources efficiently within local communities. It reduces resource wastage, improves access to essential items, and promotes sustainable community support.
+SurplusLink provides a centralized full-stack platform that connects Donors with Receivers to redistribute surplus resources efficiently within local communities.
 
-**Project Name:** SurplusLink  
-**Project Type:** Full-Stack MERN Web Application  
-**User Roles:** Donor and Receiver (Single users collection with RBAC)  
-**Frontend Pages:** 18  
-**Frontend:** React.js + Tailwind CSS  
-**Backend:** Node.js + Express.js  
-**Database:** MongoDB + Mongoose  
+The platform helps reduce resource wastage, improves access to essential items, and promotes sustainable community support through resource verification, request management, and volunteer-assisted delivery.
+
+The Admin module helps maintain platform reliability by managing users, verifying resources, and reviewing suspicious activity. The Volunteer module supports coordinated pickup and delivery of accepted resources.
+
+### Final Project Summary
+
+**Project Name:** SurplusLink
+
+**Project Type:** Full-Stack MERN Web Application
+
+**User Roles:** Donor, Receiver, Volunteer, and Admin
+
+**Frontend Pages:** 25 Planned Pages
+
+**Frontend:** React.js + Tailwind CSS
+
+**Backend:** Node.js + Express.js
+
+**Database:** MongoDB + Mongoose
+
 **Authentication:** JWT + bcrypt
+
+**API Testing:** Postman
+
+**Development Environment:** Visual Studio Code
+
+**Main Objective:** Smart Community Surplus Resource Redistribution
+
+**Expected Outcome:** A secure, role-based platform for efficient surplus resource sharing and redistribution.
