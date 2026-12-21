@@ -1,11 +1,5 @@
-# Dependencies
 node_modules/
 **/node_modules/
-
-# Environment variables & secrets
 .env
 .env.*
 !.env.example
-
-# Build outputs (optional, if you don't want dist/ in Git)
-SurplusLink_Frontend/dist/
