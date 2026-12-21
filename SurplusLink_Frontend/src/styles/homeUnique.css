@@ -1,0 +1,326 @@
+/* ==========================================================================
+   UNIQUE HOME PAGE ARCHITECTURE & ICONIC FOOTER
+   ========================================================================== */
+.hero-canvas-band {
+  position: relative;
+  overflow: hidden;
+  padding: 2.2rem 0 3.8rem;
+}
+
+.hero-network-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.9;
+}
+
+.hero-foreground {
+  position: relative;
+  z-index: 2;
+}
+
+/* Switcher inside 3D Hero Card */
+.stage-3d-switcher {
+  display: flex;
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.stage-3d-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.42rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all var(--dur-fast) ease;
+}
+
+.stage-3d-pill:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.stage-3d-pill.is-active {
+  background: var(--grad-emerald);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 14px rgba(19, 99, 69, 0.25);
+}
+
+.stage-3d-caption {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  right: 160px;
+  z-index: 3;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* Signature Route Diorama */
+.diorama-section {
+  padding: 4.8rem 0;
+}
+
+.diorama-shell {
+  margin-top: 2.2rem;
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.diorama-selector {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xl);
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.diorama-route-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  transition: all var(--dur-fast) ease;
+}
+
+.diorama-route-btn:hover {
+  border-color: var(--accent-primary);
+  transform: translateX(3px);
+}
+
+.diorama-route-btn.is-active {
+  background: var(--grad-emerald);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 12px 26px rgba(19, 99, 69, 0.24);
+}
+
+.diorama-route-thumb {
+  width: 62px;
+  height: 62px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+
+.diorama-stage {
+  background: var(--grad-canopy);
+  color: var(--text-on-ink);
+  border-radius: var(--radius-xl);
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.35rem;
+  box-shadow: var(--shadow-lg);
+}
+
+.diorama-stage__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.diorama-svg-wrap {
+  padding: 0.4rem 0;
+}
+
+.diorama-checkpoints {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.diorama-cp {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-on-ink);
+  font-size: 0.8rem;
+  color: var(--text-on-ink-muted);
+}
+
+.diorama-cp.is-reached {
+  background: rgba(91, 212, 155, 0.14);
+  border-color: rgba(91, 212, 155, 0.42);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.diorama-endpoints {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--border-on-ink);
+}
+
+/* Gallery Spread Section (Asymmetric Magazine Collage) */
+.gallery-spread {
+  padding: 4.8rem 0 2rem;
+}
+
+.spread-mosaic {
+  margin-top: 2.2rem;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.spread-card {
+  position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  min-height: 270px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.spread-card__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 600ms var(--ease-out-expo);
+}
+
+.spread-card:hover .spread-card__bg {
+  transform: scale(1.06);
+}
+
+.spread-card__scrim {
+  position: relative;
+  z-index: 2;
+  padding: 1.5rem;
+  color: #ffffff;
+  background: linear-gradient(180deg, transparent 0%, rgba(11, 34, 25, 0.65) 38%, rgba(11, 34, 25, 0.94) 100%);
+}
+
+.spread-card--hero {
+  grid-column: span 7;
+  min-height: 360px;
+}
+
+.spread-card--tall {
+  grid-column: span 5;
+  min-height: 360px;
+}
+
+.spread-card--third {
+  grid-column: span 4;
+  min-height: 300px;
+}
+
+/* Pre-Footer Civic Banner */
+.prefooter-banner {
+  margin-top: 4.5rem;
+  padding: 2.8rem;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(120deg, #136345 0%, #0d261c 58%, #2a3e1f 100%);
+  color: #ffffff;
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 2rem;
+  align-items: center;
+  box-shadow: var(--shadow-lg);
+}
+
+/* Iconic Footer Styles */
+.footer-link-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text-on-ink-muted);
+  transition: color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+
+.footer-link-icon:hover {
+  color: #f6c478;
+  transform: translateX(3px);
+}
+
+.footer-social-row {
+  display: flex;
+  gap: 0.55rem;
+  margin-top: 1.2rem;
+}
+
+.footer-social-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: rgba(251, 248, 241, 0.08);
+  border: 1px solid var(--border-on-ink);
+  color: #fbf8f1;
+  transition: all var(--dur-fast) ease;
+}
+
+.footer-social-btn:hover {
+  background: var(--accent-saffron);
+  color: #0d261c;
+  border-color: transparent;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 1024px) {
+  .diorama-shell,
+  .prefooter-banner {
+    grid-template-columns: 1fr;
+  }
+
+  .diorama-checkpoints {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .diorama-endpoints {
+    grid-template-columns: 1fr;
+  }
+
+  .spread-card--hero,
+  .spread-card--tall,
+  .spread-card--third {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 680px) {
+  .stage-3d-caption {
+    right: 16px;
+  }
+
+  .spread-card--hero,
+  .spread-card--tall,
+  .spread-card--third {
+    grid-column: span 12;
+  }
+}

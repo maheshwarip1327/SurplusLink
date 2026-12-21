@@ -1,0 +1,79 @@
+:root {
+  /* Palette — Sunlit Botanical Sanctuary & Warm Saffron / Terracotta Harvest */
+  --bg-canvas: #fbf8f1;
+  --bg-surface: #ffffff;
+  --bg-surface-glass: rgba(255, 255, 255, 0.86);
+  --bg-muted: #f2ece0;
+  --bg-subtle: #e7dfd0;
+  --bg-ink: #0d261c;
+  --bg-ink-soft: #15382a;
+  --bg-ink-card: #194232;
+
+  --text-primary: #0f241b;
+  --text-secondary: #43554b;
+  --text-muted: #6c7c73;
+  --text-on-ink: #fbf8f1;
+  --text-on-ink-muted: #bdd0c5;
+
+  /* Primary: Lush Botanical Emerald -> Luminous Jade */
+  --accent-primary: #136345;
+  --accent-primary-hover: #0d4b34;
+  --accent-primary-bright: #1e885f;
+  --accent-primary-soft: #dcf0e5;
+
+  /* Secondary: Sunlit Saffron & Terracotta Coral */
+  --accent-amber: #d46b27;
+  --accent-amber-soft: #fbe8d8;
+  --accent-saffron: #e09626;
+  --accent-saffron-soft: #fcf0d6;
+
+  /* Semantic Alert */
+  --accent-clay: #b84237;
+  --accent-clay-soft: #fae2df;
+
+  /* Botanical Ambient Gradients (Zero purple/blue) */
+  --grad-emerald: linear-gradient(135deg, #136345 0%, #1e885f 100%);
+  --grad-harvest: linear-gradient(135deg, #d46b27 0%, #e09626 100%);
+  --grad-canopy: radial-gradient(circle at 18% 20%, rgba(30, 136, 95, 0.24), transparent 52%),
+    radial-gradient(circle at 86% 78%, rgba(224, 150, 38, 0.16), transparent 48%),
+    linear-gradient(160deg, #0b2219 0%, #113225 55%, #0d261c 100%);
+  --grad-hero-aura: radial-gradient(ellipse 68% 58% at 74% 32%, rgba(30, 136, 95, 0.12), transparent 70%),
+    radial-gradient(ellipse 52% 46% at 22% 16%, rgba(224, 150, 38, 0.14), transparent 68%);
+
+  --border-hairline: rgba(15, 36, 27, 0.1);
+  --border-strong: rgba(15, 36, 27, 0.2);
+  --border-on-ink: rgba(251, 248, 241, 0.16);
+
+  /* Typography */
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Spacing & Layout */
+  --container-max: 1320px;
+  --container-narrow: 980px;
+  --header-height: 78px;
+  --sidebar-width: 272px;
+
+  /* Radii */
+  --radius-xs: 6px;
+  --radius-sm: 11px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-pill: 9999px;
+
+  /* Elevation & Depth */
+  --shadow-xs: 0 2px 6px rgba(13, 38, 28, 0.05);
+  --shadow-sm: 0 8px 22px rgba(13, 38, 28, 0.07);
+  --shadow-md: 0 16px 38px rgba(13, 38, 28, 0.11);
+  --shadow-lg: 0 26px 64px rgba(13, 38, 28, 0.16);
+  --shadow-3d: 0 32px 72px -18px rgba(13, 38, 28, 0.28), 0 6px 20px rgba(19, 99, 69, 0.1);
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 180ms;
+  --dur-base: 320ms;
+  --dur-slow: 640ms;
+}

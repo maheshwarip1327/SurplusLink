@@ -1,0 +1,210 @@
+/* ==========================================================================
+   REAL-WORLD UX POLISH: SKELETONS, PAGE TRANSITIONS, MOBILE DOCK, STRENGTH BAR
+   ========================================================================== */
+
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: pageEnter 260ms var(--ease-out-expo);
+}
+
+/* Shimmering Loading Skeletons */
+.skeleton {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--bg-muted) 25%, #f9f5eb 50%, var(--bg-muted) 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+.skeleton-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* Password Strength Meter */
+.strength-meter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.strength-bar {
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  transition: background-color var(--dur-fast) ease;
+}
+
+.strength-bar.is-weak {
+  background: var(--accent-clay);
+}
+
+.strength-bar.is-medium {
+  background: var(--accent-saffron);
+}
+
+.strength-bar.is-strong {
+  background: var(--accent-primary);
+}
+
+/* Step Progress Strip (Register) */
+.progress-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1.35rem;
+}
+
+.progress-step {
+  padding: 0.58rem 0.78rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.progress-step.is-done {
+  background: var(--accent-primary-soft);
+  border-color: rgba(19, 99, 69, 0.28);
+  color: var(--accent-primary-hover);
+}
+
+/* Inline Copy Button */
+.copy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.24rem 0.55rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  transition: all var(--dur-fast) ease;
+}
+
+.copy-chip:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+/* Table Row Hover Polish */
+.data-table tbody tr {
+  transition: background-color var(--dur-fast) ease;
+}
+
+.data-table tbody tr:hover {
+  background: rgba(242, 236, 224, 0.45);
+}
+
+/* Input Clear Button */
+.input-wrap {
+  position: relative;
+}
+
+.input-clear-btn {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+}
+
+.input-clear-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+/* Mobile Workspace Bottom Dock */
+.mobile-bottom-dock {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  .workspace-content {
+    padding-bottom: 5.5rem;
+  }
+
+  .mobile-bottom-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 55;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-strong);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0.45rem 0.35rem;
+    box-shadow: 0 -6px 20px rgba(13, 38, 28, 0.08);
+  }
+
+  .mobile-dock-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.69rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    min-width: 60px;
+  }
+
+  .mobile-dock-item.is-active {
+    color: var(--accent-primary);
+    background: var(--accent-primary-soft);
+  }
+}
+
+@media (max-width: 680px) {
+  .progress-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .page-enter {
+    animation: none !important;
+  }
+}

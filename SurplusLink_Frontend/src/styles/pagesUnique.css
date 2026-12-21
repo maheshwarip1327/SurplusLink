@@ -1,0 +1,220 @@
+/* ==========================================================================
+   UNIQUE PAGE-SPECIFIC COMPOSITIONS (NON-REPETITIVE ACROSS ALL ROUTES)
+   ========================================================================== */
+
+/* About Page — Swiss Editorial Split Masthead & Interactive State Explorer */
+.about-masthead {
+  padding: 3.2rem 0 2.4rem;
+  display: grid;
+  grid-template-columns: 1.12fr 0.88fr;
+  gap: 2.5rem;
+  align-items: center;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.about-photo-stack {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+}
+
+.about-photo-main {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-lg);
+  aspect-ratio: 16 / 10;
+}
+
+.about-photo-main img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.about-state-card {
+  background: var(--grad-canopy);
+  color: #ffffff;
+  border-radius: var(--radius-lg);
+  padding: 1.2rem 1.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  box-shadow: var(--shadow-md);
+}
+
+/* Contact Page — Terracotta & Sand Editorial Header + Role Triage */
+.contact-hero-split {
+  padding: 2.8rem 0 2rem;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 2rem;
+  align-items: stretch;
+}
+
+.contact-hero-banner {
+  background: linear-gradient(135deg, #fbe8d8 0%, #f4dec8 55%, #fcf0d6 100%);
+  border: 1px solid rgba(212, 107, 39, 0.25);
+  border-radius: var(--radius-xl);
+  padding: 2.2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.contact-photo-card {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  position: relative;
+  min-height: 240px;
+  box-shadow: var(--shadow-sm);
+}
+
+.contact-photo-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Register Page — Light Sunlit Guided Stepper Onboarding */
+.register-studio {
+  padding: 2.8rem 0 4rem;
+}
+
+.register-role-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.register-role-card {
+  text-align: left;
+  padding: 1.15rem;
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--border-hairline);
+  background: var(--bg-surface);
+  transition: all var(--dur-fast) ease;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.register-role-card:hover {
+  border-color: var(--accent-primary);
+  transform: translateY(-2px);
+}
+
+.register-role-card.is-active {
+  border-color: var(--accent-primary);
+  background: linear-gradient(145deg, #ffffff 0%, #e4f3eb 100%);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Volunteer Waybill Ticket Cards */
+.waybill-list {
+  display: grid;
+  gap: 1.05rem;
+}
+
+.waybill-ticket {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 180px 1fr auto;
+  align-items: stretch;
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.waybill-ticket:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.waybill-ticket__photo {
+  height: 100%;
+  min-height: 145px;
+  background: var(--bg-muted);
+}
+
+.waybill-ticket__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.waybill-ticket__body {
+  padding: 1.2rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+
+.waybill-ticket__stub {
+  padding: 1.2rem 1.35rem;
+  background: var(--bg-canvas);
+  border-left: 2px dashed var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.75rem;
+  min-width: 190px;
+}
+
+/* Profile Digital Civic Pass Card */
+.civic-pass-card {
+  background: var(--grad-canopy);
+  color: var(--text-on-ink);
+  border-radius: var(--radius-xl);
+  padding: 1.85rem;
+  box-shadow: var(--shadow-3d);
+  border: 1px solid var(--border-on-ink);
+  position: relative;
+  overflow: hidden;
+}
+
+.civic-pass-chip {
+  width: 44px;
+  height: 32px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #f6c478 0%, #d46b27 100%);
+  opacity: 0.92;
+}
+
+/* Quick Quantity Preset Pills */
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 920px) {
+  .about-masthead,
+  .contact-hero-split,
+  .register-role-trio {
+    grid-template-columns: 1fr;
+  }
+
+  .waybill-ticket {
+    grid-template-columns: 1fr;
+  }
+
+  .waybill-ticket__photo {
+    height: 165px;
+  }
+
+  .waybill-ticket__stub {
+    border-left: none;
+    border-top: 2px dashed var(--border-strong);
+    align-items: flex-start;
+  }
+}
