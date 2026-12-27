@@ -14,7 +14,8 @@ export function getSocket(token) {
   }
 
   activeToken = token;
-  const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
+  const rawSocketUrl = (import.meta.env.VITE_SOCKET_URL || window.location.origin).trim().replace(/\/+$/, '');
+  const socketUrl = rawSocketUrl || window.location.origin;
   socketInstance = io(socketUrl, {
     auth: { token },
     transports: ['websocket', 'polling'],

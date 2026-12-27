@@ -1,4 +1,5 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').trim().replace(/\/+$/, '');
+const API_BASE = RAW_API_BASE || '/api';
 
 // Clear any leftover demo storage keys from earlier builds
 try {
@@ -33,6 +34,9 @@ export class ApiError extends Error {
   }
 }
 
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function liveFetch(path, options = {}, token = null, isFormData = false) {
   const headers = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
@@ -41,17 +45,30 @@ async function liveFetch(path, options = {}, token = null, isFormData = false) {
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
+
   let res;
-  try {
-    res = await fetch(`${API_BASE}${path}`, {
-      ...options,
-      headers,
-    });
-  } catch {
-    throw new ApiError(
-      'Cannot reach SurplusLink server. Please ensure the backend service is running.',
-      0
-    );
+  const maxAttempts = 2;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      res = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers,
+      });
+      if (TRANSIENT_STATUSES.has(res.status) && attempt < maxAttempts) {
+        await sleep(2500);
+        continue;
+      }
+      break;
+    } catch {
+      if (attempt < maxAttempts) {
+        await sleep(2500);
+        continue;
+      }
+      throw new ApiError(
+        'Cannot reach SurplusLink server. The server may be waking up—please wait a few seconds and try again.',
+        0
+      );
+    }
   }
 
   const contentType = res.headers.get('content-type') || '';
