@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Clock, PackageCheck, Truck } from 'lucide-react';
+import { ArrowRight, Clock, PackageCheck, Power, Truck } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { getCategoryImage } from '../../constants/domain';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SkeletonRows } from '../../components/ui/Skeleton';
 
 export function VolunteerDashboard() {
-  const { user, token } = useAuth();
+  const { user, token, refreshProfile } = useAuth();
+  const { pushToast } = useToast();
   const [assignments, setAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [toggling, setToggling] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -26,7 +30,22 @@ export function VolunteerDashboard() {
     };
   }, [user.id, token]);
 
-  const awaitPickup = assignments.filter((a) => a.pickupStatus === 'Pending').length;
+  const isAvailable = user?.isAvailable !== false;
+
+  const toggleAvailability = async () => {
+    setToggling(true);
+    try {
+      await api.updateVolunteerAvailability(!isAvailable, token);
+      await refreshProfile();
+      pushToast(`You are now ${!isAvailable ? 'Online & Available' : 'Offline'}.`, 'success');
+    } catch (err) {
+      pushToast(err.message, 'error');
+    } finally {
+      setToggling(false);
+    }
+  };
+
+  const awaitPickup = assignments.filter((a) => a.pickupStatus === 'Pending' && ['Accepted', 'Volunteer Assigned'].includes(a.status)).length;
   const inTransit = assignments.filter((a) => a.pickupStatus === 'Picked Up' && a.deliveryStatus === 'Pending').length;
   const delivered = assignments.filter((a) => a.deliveryStatus === 'Delivered').length;
 
@@ -39,13 +58,24 @@ export function VolunteerDashboard() {
             Volunteer Console · {user.name}
           </h1>
           <p style={{ color: 'var(--text-on-ink-muted)', marginTop: '0.45rem', fontSize: '0.92rem', maxWidth: '48ch' }}>
-            Follow two-step pickup and drop-off custody checkpoints for every assigned neighborhood dispatch.
+            Active Capacity: <strong>{user.activeAssignmentsCount || 0} / {user.maxActiveDeliveries || 3}</strong> deliveries · Status:{' '}
+            <strong>{isAvailable ? 'Online' : 'Offline'}</strong>
           </p>
-          <div style={{ marginTop: '1.1rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', marginTop: '1.1rem' }}>
             <Link to="/volunteer/assigned" className="btn btn--amber btn--sm">
               <Truck size={15} />
               <span>Open Route Manifest</span>
             </Link>
+            <button
+              type="button"
+              className="btn btn--outline btn--sm"
+              style={{ background: 'rgba(255,255,255,0.12)', color: '#fff', borderColor: 'var(--border-on-ink)' }}
+              disabled={toggling}
+              onClick={toggleAvailability}
+            >
+              <Power size={15} />
+              <span>{toggling ? 'Updating...' : isAvailable ? 'Go Offline' : 'Go Online'}</span>
+            </button>
           </div>
         </div>
         <div className="workspace-hero-banner__media">
@@ -106,7 +136,7 @@ export function VolunteerDashboard() {
         </div>
 
         {loading ? (
-          <p style={{ color: 'var(--text-muted)' }}>Loading assigned routes...</p>
+          <SkeletonRows count={3} />
         ) : assignments.length === 0 ? (
           <div className="empty-state">
             <PackageCheck size={24} style={{ color: 'var(--text-muted)', marginBottom: '0.5rem' }} />

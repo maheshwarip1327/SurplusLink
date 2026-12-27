@@ -1,77 +1,141 @@
+const mongoose = require('mongoose');
 
-const mongoose = require('mongoose')
+const isValidLat = (v) => v === null || v === undefined || (typeof v === 'number' && v >= -90 && v <= 90);
+const isValidLng = (v) => v === null || v === undefined || (typeof v === 'number' && v >= -180 && v <= 180);
 
-let resourceSchema = mongoose.Schema({
-    title:{
-        type:String,
-        required:[true,"Title Is Required"],
-        minlength:[3,"Minimum Enter Atleast 3 Characters"],
-        trim:true
+const resourceSchema = new mongoose.Schema({
+    title: {
+        type: String,
+        required: [true, "Title Is Required"],
+        minlength: [3, "Minimum Enter Atleast 3 Characters"],
+        trim: true
     },
-    description:{
-        type:String,
-        required:[true,"Description Is Required"],
-        trim:true
+    description: {
+        type: String,
+        required: [true, "Description Is Required"],
+        trim: true
     },
-    category:{
-        type:String,
-        required:[true,"Category Is Required"],
-        enum:["Food","Clothes","Books","Educational Supplies","Household Essentials","Others"]
+    category: {
+        type: String,
+        required: [true, "Category Is Required"],
+        enum: ["Food", "Clothes", "Books", "Educational Supplies", "Household Essentials", "Others"]
     },
-    quantity:{
-        type:Number,
-        required:[true,"Quantity Is Required"],
-        min:[1,"Quantity Must Be At Least 1"]
+    // Preserved for backward compatibility; kept synced with availableQuantity
+    quantity: {
+        type: Number,
+        required: [true, "Quantity Is Required"],
+        min: [0, "Quantity Cannot Be Negative"]
     },
-    unit:{
-        type:String,
-        enum:["Kg","Grams","Litres","Packets","Packs","Pieces","Pairs","Dozen","Sets","Boxes","Bottles","Bundles","Notebooks","Books"],
-        required:[true,"Unit Is Required"]
+    totalQuantity: {
+        type: Number,
+        min: [1, "Total Quantity Must Be At Least 1"]
     },
-    image:{
-        type:String,
-        default:""
+    availableQuantity: {
+        type: Number,
+        min: [0, "Available Quantity Cannot Be Negative"]
     },
-    district:{
-        type:String,
-        required:[true,"District Is Required"],
-        trim:true
+    reservedQuantity: {
+        type: Number,
+        default: 0,
+        min: [0, "Reserved Quantity Cannot Be Negative"]
     },
-    city:{
-        type:String,
-        required:[true,"City Is Required"],
-        trim:true
+    expiredQuantity: {
+        type: Number,
+        default: 0,
+        min: [0, "Expired Quantity Cannot Be Negative"]
     },
-    area:{
-        type:String,
-        required:[true,"Area Is Required"],
-        trim:true
+    unit: {
+        type: String,
+        enum: ["Kg", "Grams", "Litres", "Packets", "Packs", "Pieces", "Pairs", "Dozen", "Sets", "Boxes", "Bottles", "Bundles", "Notebooks", "Books"],
+        required: [true, "Unit Is Required"]
     },
-    expiryDate:{
-        type:Date,
-        default:null
+    image: {
+        type: String,
+        default: "",
+        trim: true
     },
-    status:{
-        type:String,
-        enum:["Available","Reserved","Completed","Expired"],
-        default:"Available"
+    district: {
+        type: String,
+        required: [true, "District Is Required"],
+        trim: true
     },
-    verificationStatus:{
-        type:String,
-        enum:["Pending","Verified","Rejected"],
-        default:"Pending"
+    city: {
+        type: String,
+        required: [true, "City Is Required"],
+        trim: true
     },
-    isActive:{
-        type:Boolean,
-        default:true
+    area: {
+        type: String,
+        required: [true, "Area Is Required"],
+        trim: true
     },
-    donorId:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"users",
-        required:[true,"Donor Id Is Required"]
+    location: {
+        latitude: {
+            type: Number,
+            validate: { validator: isValidLat, message: "Latitude must be between -90 and 90" }
+        },
+        longitude: {
+            type: Number,
+            validate: { validator: isValidLng, message: "Longitude must be between -180 and 180" }
+        }
+    },
+    expiryDate: {
+        type: Date,
+        default: null
+    },
+    status: {
+        type: String,
+        enum: ["Available", "Reserved", "Completed", "Expired"],
+        default: "Available"
+    },
+    verificationStatus: {
+        type: String,
+        enum: ["Pending", "Verified", "Rejected"],
+        default: "Pending"
+    },
+    isActive: {
+        type: Boolean,
+        default: true
+    },
+    isArchived: {
+        type: Boolean,
+        default: false
+    },
+    archivedAt: {
+        type: Date,
+        default: null
+    },
+    donorId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "users",
+        required: [true, "Donor Id Is Required"]
     }
-},{timestamps:true})
+}, { timestamps: true });
 
-let resourceModel = mongoose.model("resources",resourceSchema)
+resourceSchema.pre('validate', function syncQuantities() {
+    if (this.isNew) {
+        if (this.totalQuantity === undefined || this.totalQuantity === null) {
+            this.totalQuantity = this.quantity;
+        }
+        if (this.availableQuantity === undefined || this.availableQuantity === null) {
+            this.availableQuantity = this.quantity;
+        }
+        if (this.reservedQuantity === undefined || this.reservedQuantity === null) {
+            this.reservedQuantity = 0;
+        }
+        if (this.quantity < 1) {
+            this.invalidate('quantity', 'Quantity Must Be At Least 1');
+        }
+    } else if (this.availableQuantity !== undefined && this.availableQuantity !== null) {
+        this.quantity = this.availableQuantity;
+    }
+});
 
-module.exports = resourceModel
+resourceSchema.index({ verificationStatus: 1, status: 1, isActive: 1, createdAt: -1 });
+resourceSchema.index({ donorId: 1, status: 1, createdAt: -1 });
+resourceSchema.index({ category: 1, city: 1, status: 1 });
+resourceSchema.index({ expiryDate: 1 });
+resourceSchema.index({ title: 'text', description: 'text' });
+
+const resourceModel = mongoose.model("resources", resourceSchema);
+module.exports = resourceModel;

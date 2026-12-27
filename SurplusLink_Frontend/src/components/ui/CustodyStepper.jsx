@@ -2,10 +2,10 @@ import React from 'react';
 import { CheckCircle2, Clock, PackageCheck, Truck, UserCheck } from 'lucide-react';
 
 export function CustodyStepper({ request }) {
-  const isRejected = request.status === 'Rejected' || request.status === 'Cancelled';
-  const accepted = ['Accepted', 'Completed'].includes(request.status);
-  const picked = request.pickupStatus === 'Picked Up';
-  const delivered = request.deliveryStatus === 'Delivered' || request.status === 'Completed';
+  const isClosedNegative = ['Rejected', 'Cancelled', 'Expired'].includes(request.status);
+  const accepted = ['Accepted', 'Volunteer Assigned', 'Picked Up', 'Delivered', 'Completed'].includes(request.status);
+  const picked = request.pickupStatus === 'Picked Up' || ['Picked Up', 'Delivered', 'Completed'].includes(request.status);
+  const delivered = request.deliveryStatus === 'Delivered' || ['Delivered', 'Completed'].includes(request.status);
 
   const steps = [
     {
@@ -15,9 +15,9 @@ export function CustodyStepper({ request }) {
       icon: Clock,
     },
     {
-      label: isRejected ? request.status : 'Donor Decision',
-      detail: isRejected ? 'Closed' : accepted ? 'Accepted & Reserved' : 'Awaiting Donor',
-      state: isRejected ? 'is-current' : accepted ? 'is-done' : 'is-current',
+      label: isClosedNegative ? request.status : 'Donor Decision',
+      detail: isClosedNegative ? 'Closed' : accepted ? 'Accepted & Reserved' : 'Awaiting Donor',
+      state: isClosedNegative ? 'is-current' : accepted ? 'is-done' : 'is-current',
       icon: UserCheck,
     },
     {
@@ -27,13 +27,13 @@ export function CustodyStepper({ request }) {
         : request.volunteerId
           ? `Assigned: ${request.volunteerId.name || 'Volunteer'}`
           : 'Awaiting Volunteer',
-      state: picked ? 'is-done' : accepted ? 'is-current' : '',
+      state: picked ? 'is-done' : accepted && !isClosedNegative ? 'is-current' : '',
       icon: Truck,
     },
     {
       label: 'Final Delivery',
-      detail: delivered ? 'Delivered & Completed' : 'Pending Drop-off',
-      state: delivered ? 'is-done' : picked ? 'is-current' : '',
+      detail: delivered ? 'Delivered' : 'Pending Drop-off',
+      state: delivered ? 'is-done' : picked && !isClosedNegative ? 'is-current' : '',
       icon: PackageCheck,
     },
   ];

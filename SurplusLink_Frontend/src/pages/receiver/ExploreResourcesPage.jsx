@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, Box, Calendar, Compass, Layers, MapPin, Search, Shirt, Sparkles, Utensils } from 'lucide-react';
+import { ArrowRight, BookOpen, Box, Calendar, Compass, Layers, MapPin, Search, Shirt, Sparkles, Utensils, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { RESOURCE_CATEGORIES, getCategoryImage } from '../../constants/domain';
 import { TiltCard } from '../../components/ui/TiltCard';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SkeletonCards } from '../../components/ui/Skeleton';
 
 const CATEGORY_ICONS = {
   All: Layers,
@@ -18,12 +19,34 @@ const CATEGORY_ICONS = {
 };
 
 export function ExploreResourcesPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [resources, setResources] = useState([]);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [cityFilter, setCityFilter] = useState('');
   const [loading, setLoading] = useState(true);
+  const [matchQty, setMatchQty] = useState(1);
+  const [matches, setMatches] = useState(null);
+  const [matching, setMatching] = useState(false);
+
+  const runSmartMatch = async () => {
+    setMatching(true);
+    try {
+      const res = await api.matchDonors(
+        {
+          category: category !== 'All' ? category : undefined,
+          requestedQuantity: Number(matchQty) || 1,
+          city: cityFilter.trim() || user?.city || undefined,
+        },
+        token
+      );
+      setMatches(Array.isArray(res?.matches) ? res.matches : []);
+    } catch {
+      setMatches([]);
+    } finally {
+      setMatching(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -98,7 +121,7 @@ export function ExploreResourcesPage() {
           <label className="field__label" htmlFor="exp-search">
             Search Supplies
           </label>
-          <div style={{ position: 'relative' }}>
+          <div className="input-wrap">
             <Search
               size={16}
               style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
@@ -106,11 +129,16 @@ export function ExploreResourcesPage() {
             <input
               id="exp-search"
               className="field__input"
-              style={{ paddingLeft: '2.25rem' }}
+              style={{ paddingLeft: '2.25rem', paddingRight: '2.25rem' }}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Bread, notebooks, blankets..."
             />
+            {query && (
+              <button type="button" className="input-clear-btn" onClick={() => setQuery('')} aria-label="Clear search">
+                <X size={13} />
+              </button>
+            )}
           </div>
         </div>
 
@@ -118,24 +146,109 @@ export function ExploreResourcesPage() {
           <label className="field__label" htmlFor="exp-city">
             City / District / Area
           </label>
-          <input
-            id="exp-city"
-            className="field__input"
-            value={cityFilter}
-            onChange={(e) => setCityFilter(e.target.value)}
-            placeholder="e.g. Chennai, Adyar"
-          />
+          <div className="input-wrap">
+            <input
+              id="exp-city"
+              className="field__input"
+              style={{ paddingRight: '2.25rem' }}
+              value={cityFilter}
+              onChange={(e) => setCityFilter(e.target.value)}
+              placeholder="e.g. Chennai, Adyar"
+            />
+            {cityFilter && (
+              <button type="button" className="input-clear-btn" onClick={() => setCityFilter('')} aria-label="Clear location filter">
+                <X size={13} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="field">
+          <label className="field__label" htmlFor="match-qty">
+            Smart Donor Match (Min Qty)
+          </label>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <input
+              id="match-qty"
+              type="number"
+              min="1"
+              className="field__input"
+              style={{ width: 92 }}
+              value={matchQty}
+              onChange={(e) => setMatchQty(e.target.value)}
+            />
+            <button type="button" className="btn btn--amber btn--sm" disabled={matching} onClick={runSmartMatch}>
+              <Sparkles size={14} />
+              <span>{matching ? 'Matching...' : 'Find Best Donors'}</span>
+            </button>
+          </div>
         </div>
       </div>
 
+      {Array.isArray(matches) && (
+        <div className="surface-card" style={{ padding: '1.1rem 1.25rem', marginBottom: '1.4rem', borderColor: 'rgba(212, 107, 39, 0.35)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.7rem' }}>
+            <strong style={{ fontSize: '0.95rem' }}>Smart Donor Matches ({matches.length})</strong>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setMatches(null)}>
+              Close
+            </button>
+          </div>
+          {matches.length === 0 ? (
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>No verified donors matched that category &amp; quantity.</p>
+          ) : (
+            <div style={{ display: 'grid', gap: '0.55rem' }}>
+              {matches.slice(0, 4).map((m) => (
+                <Link
+                  key={m.resourceId}
+                  to={`/receiver/resource/${m.resourceId}`}
+                  style={{
+                    padding: '0.7rem 0.9rem',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--bg-canvas)',
+                    border: '1px solid var(--border-hairline)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '0.75rem',
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{m.title}</div>
+                    <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                      {m.donor?.name} · {m.area}, {m.city} · {m.availableQuantity} {m.unit}
+                      {typeof m.distanceKm === 'number' ? ` · ${m.distanceKm} km` : ''}
+                    </div>
+                  </div>
+                  <span className="badge badge--verified">Score {m.relevanceScore}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {loading ? (
-        <p style={{ color: 'var(--text-muted)' }}>Loading verified resources...</p>
+        <SkeletonCards count={6} />
       ) : filtered.length === 0 ? (
         <div className="empty-state">
           <div style={{ fontWeight: 600 }}>No matching verified resources</div>
           <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
             Try clearing your category or location filter.
           </p>
+          {(category !== 'All' || query || cityFilter) && (
+            <button
+              type="button"
+              className="btn btn--outline btn--sm"
+              style={{ marginTop: '0.85rem' }}
+              onClick={() => {
+                setCategory('All');
+                setQuery('');
+                setCityFilter('');
+              }}
+            >
+              Reset All Filters
+            </button>
+          )}
         </div>
       ) : (
         <div className="resource-grid">

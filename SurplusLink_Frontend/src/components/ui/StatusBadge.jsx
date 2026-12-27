@@ -13,6 +13,7 @@ import {
 const STATUS_MAP = {
   Verified: { cls: 'badge--verified', icon: ShieldCheck },
   Accepted: { cls: 'badge--accepted', icon: CheckCircle2 },
+  'Volunteer Assigned': { cls: 'badge--picked', icon: Truck },
   Completed: { cls: 'badge--completed', icon: PackageCheck },
   Delivered: { cls: 'badge--delivered', icon: PackageCheck },
   Resolved: { cls: 'badge--resolved', icon: CheckCircle2 },

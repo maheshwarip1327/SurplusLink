@@ -8,6 +8,7 @@ import './styles/layouts.css';
 import './styles/homeUnique.css';
 import './styles/pagesUnique.css';
 import './styles/uxPolish.css';
+import './styles/signatureCraft.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

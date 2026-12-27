@@ -10,6 +10,7 @@ export function AssignVolunteersPage() {
   const { pushToast } = useToast();
 
   const [requests, setRequests] = useState([]);
+  const [volunteers, setVolunteers] = useState([]);
   const [requestIdInput, setRequestIdInput] = useState('');
   const [volunteerIdInput, setVolunteerIdInput] = useState('');
   const [donorLookupId, setDonorLookupId] = useState('');
@@ -17,11 +18,16 @@ export function AssignVolunteersPage() {
 
   const loadInitial = useCallback(async () => {
     try {
-      const resources = await api.getResources(token);
+      const [resources, volRes] = await Promise.all([
+        api.getResources(token),
+        api.getUsers(token, { role: 'Volunteer', isActive: 'true', isVerified: 'true', limit: 50 }),
+      ]);
+      setVolunteers(Array.isArray(volRes?.data) ? volRes.data : []);
+
       const donorIds = Array.from(
         new Set(
           (Array.isArray(resources) ? resources : [])
-            .filter((r) => r.status === 'Reserved' && r.donorId?._id)
+            .filter((r) => (r.status === 'Reserved' || r.reservedQuantity > 0) && r.donorId?._id)
             .map((r) => r.donorId._id)
         )
       );
@@ -57,7 +63,7 @@ export function AssignVolunteersPage() {
     setBusy(true);
     try {
       await api.assignVolunteer(reqId.trim(), volId.trim(), token);
-      pushToast('Verified volunteer assigned to accepted request!', 'success');
+      pushToast('Verified volunteer assigned to request!', 'success');
       loadInitial();
     } catch (err) {
       pushToast(err.message, 'error');
@@ -93,18 +99,34 @@ export function AssignVolunteersPage() {
                 className="field__input mono"
                 value={requestIdInput}
                 onChange={(e) => setRequestIdInput(e.target.value)}
-                placeholder="Click a row below or paste Request _id"
+                placeholder="Click Select on a row below"
               />
             </div>
 
             <div className="field">
-              <label className="field__label">Verified Volunteer ID</label>
-              <input
-                className="field__input mono"
-                value={volunteerIdInput}
-                onChange={(e) => setVolunteerIdInput(e.target.value)}
-                placeholder="Paste verified active Volunteer ID"
-              />
+              <label className="field__label">Verified Volunteer</label>
+              {volunteers.length > 0 ? (
+                <select
+                  className="field__select"
+                  value={volunteerIdInput}
+                  onChange={(e) => setVolunteerIdInput(e.target.value)}
+                >
+                  <option value="">Select verified active volunteer...</option>
+                  {volunteers.map((v) => (
+                    <option key={v._id} value={v._id} disabled={v.isAvailable === false}>
+                      {v.name} ({v.city}) — {v.isAvailable === false ? 'Offline' : 'Online'} ({v.activeAssignmentsCount || 0}/
+                      {v.maxActiveDeliveries || 3})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className="field__input mono"
+                  value={volunteerIdInput}
+                  onChange={(e) => setVolunteerIdInput(e.target.value)}
+                  placeholder="Paste verified active Volunteer ID"
+                />
+              )}
             </div>
 
             <button
@@ -113,7 +135,7 @@ export function AssignVolunteersPage() {
               disabled={busy}
               onClick={() => handleAssign(requestIdInput, volunteerIdInput)}
             >
-              <span>Dispatch Volunteer</span>
+              <span>{busy ? 'Assigning...' : 'Dispatch Volunteer'}</span>
             </button>
           </div>
         </div>
@@ -133,7 +155,7 @@ export function AssignVolunteersPage() {
               className="field__input mono"
               value={donorLookupId}
               onChange={(e) => setDonorLookupId(e.target.value)}
-              placeholder="Paste Donor _id"
+              placeholder="Paste Donor ID"
             />
             <button type="submit" className="btn btn--outline btn--sm">
               Fetch
@@ -158,7 +180,7 @@ export function AssignVolunteersPage() {
             {requests.length === 0 ? (
               <tr>
                 <td colSpan="6" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem' }}>
-                  No accepted or reserved requests discovered yet.
+                  No accepted or assigned requests discovered yet.
                 </td>
               </tr>
             ) : (
@@ -182,7 +204,7 @@ export function AssignVolunteersPage() {
                     <button
                       type="button"
                       className="btn btn--outline btn--sm"
-                      disabled={r.status !== 'Accepted'}
+                      disabled={!['Accepted', 'Volunteer Assigned'].includes(r.status)}
                       onClick={() => setRequestIdInput(r._id)}
                     >
                       Select

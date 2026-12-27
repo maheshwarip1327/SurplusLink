@@ -17,7 +17,7 @@ export function ReceivedResourcesPage() {
       .getReceiverRequests(user.id, token)
       .then((data) => {
         const list = Array.isArray(data) ? data : [];
-        if (active) setCompleted(list.filter((r) => r.status === 'Completed' || r.deliveryStatus === 'Delivered'));
+        if (active) setCompleted(list.filter((r) => ['Completed', 'Delivered'].includes(r.status) || r.deliveryStatus === 'Delivered'));
       })
       .finally(() => {
         if (active) setLoading(false);

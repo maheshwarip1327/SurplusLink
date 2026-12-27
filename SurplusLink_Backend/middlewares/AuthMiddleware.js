@@ -2,30 +2,33 @@ const jwt = require('jsonwebtoken');
 const userModel = require('../models/userSchema');
 
 const middleware = (req, res, next) => {
-    let auth = req.headers.authorization;
+    const auth = req.headers.authorization;
     if (!auth || !auth.startsWith("Bearer ")) {
         return res.status(401).send({ "message": "Unauthorized User" });
     }
 
-    let token = auth.split(" ")[1];
+    const token = auth.split(" ")[1];
     if (!token) {
         return res.status(401).send({ "message": "Unauthorized User" });
     }
 
-    jwt.verify(token, process.env.secret_key, async (err, success) => {
-        if (err || !success || !success.email) {
+    jwt.verify(token, process.env.secret_key, async (err, decoded) => {
+        if (err || !decoded || (!decoded.id && !decoded.email)) {
             return res.status(401).send({ "message": "Invalid Token" });
         }
         try {
-            let user = await userModel.findOne({ email: success.email });
+            const user = decoded.id
+                ? await userModel.findById(decoded.id).select("-password")
+                : await userModel.findOne({ email: decoded.email }).select("-password");
+
             if (!user || !user.isActive) {
                 return res.status(401).send({ "message": "User Not Found Or Inactive" });
             }
             req.user = user;
-            next();
+            return next();
         }
-        catch (err) {
-            console.log(err);
+        catch (dbErr) {
+            console.error("AuthMiddleware Error:", dbErr.message);
             return res.status(500).send({ "message": "Server Failed To Load" });
         }
     });
@@ -36,7 +39,7 @@ const checkRole = (...roles) => {
         if (!req.user || !roles.includes(req.user.role)) {
             return res.status(403).send({ "message": "Access Denied" });
         }
-        next();
+        return next();
     };
 };
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -20,6 +20,9 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import { api } from '../../services/api';
+import { getSocket } from '../../services/socket';
 
 const ROLE_NAVS = {
   Donor: [
@@ -49,10 +52,39 @@ const ROLE_NAVS = {
 };
 
 export function WorkspaceLayout() {
-  const { user, logout } = useAuth();
+  const { user, token, logout } = useAuth();
+  const { pushToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    let active = true;
+    api
+      .getNotifications(token, { limit: 1 })
+      .then((res) => {
+        if (active && typeof res?.unreadCount === 'number') {
+          setUnreadCount(res.unreadCount);
+        }
+      })
+      .catch(() => {});
+
+    const sock = getSocket(token);
+    if (!sock) return undefined;
+    const onNew = (notif) => {
+      setUnreadCount((c) => c + 1);
+      if (notif?.title) {
+        pushToast(`${notif.title}: ${notif.message || ''}`, 'info');
+      }
+    };
+    sock.on('notification:new', onNew);
+    return () => {
+      active = false;
+      sock.off('notification:new', onNew);
+    };
+  }, [token, location.pathname, pushToast]);
 
   const navItems = ROLE_NAVS[user?.role] || [];
   const mobileDockItems = navItems.slice(0, 3);
@@ -178,8 +210,16 @@ export function WorkspaceLayout() {
               <span className="live-dot" />
               <span>Active</span>
             </span>
-            <Link to="/notifications" className="btn btn--ghost btn--sm" aria-label="Activity alerts">
+            <Link to="/notifications" className="btn btn--ghost btn--sm" aria-label="Activity alerts" style={{ position: 'relative' }}>
               <Bell size={16} />
+              {unreadCount > 0 && (
+                <span
+                  className="badge badge--pending"
+                  style={{ padding: '0.08rem 0.38rem', fontSize: '0.68rem', marginLeft: '0.15rem' }}
+                >
+                  {unreadCount}
+                </span>
+              )}
             </Link>
             <Link to="/profile" className="btn btn--ghost btn--sm">
               <UserCircle size={16} />

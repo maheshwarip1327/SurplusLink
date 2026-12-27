@@ -2,28 +2,47 @@ const express = require('express');
 const router = express.Router();
 
 const { middleware, checkRole } = require('../middlewares/AuthMiddleware');
+const {
+    createRequest,
+    matchDonors,
+    Request,
+    receiverRequest,
+    updateRequest,
+    cancelRequest,
+    deleteRequest,
+    singleRequest,
+    Volunteer,
+    getRequestTracking
+} = require('../controllers/requestControllers');
 
-const { createRequest, Request, receiverRequest, updateRequest, deleteRequest, singleRequest, Volunteer } = require('../controllers/requestControllers');
+// Automatic Donor Matching
+router.post('/match', middleware, checkRole('Receiver', 'Admin'), matchDonors);
 
-//Getting Donor Requests
+// Getting Donor Requests
 router.get('/donor/:donorId', middleware, checkRole('Donor', 'Admin'), Request);
 
-//Getting Receiver Requests
+// Getting Receiver Requests
 router.get('/receiver/:receiverId', middleware, checkRole('Receiver', 'Admin'), receiverRequest);
 
-//Getting Volunteer Requests
+// Getting Volunteer Requests
 router.get('/volunteer/:volunteerId', middleware, checkRole('Volunteer', 'Admin'), Volunteer);
 
-//Creating New Request
+// Creating New Request
 router.post('/', middleware, checkRole('Receiver'), createRequest);
 
-//Updating Request Status
+// Cancelling Request (Receiver; restores reserved stock if Accepted / Volunteer Assigned)
+router.patch('/:id/cancel', middleware, checkRole('Receiver'), cancelRequest);
+
+// Updating Request Status (Donor: Accepted / Rejected)
 router.patch('/:id/:status', middleware, checkRole('Donor'), updateRequest);
 
-//Deleting Request
+// Deleting Pending Request
 router.delete('/:id', middleware, checkRole('Receiver'), deleteRequest);
 
-//Getting Single Request
+// Live GPS Tracking Snapshot
+router.get('/:id/tracking', middleware, getRequestTracking);
+
+// Getting Single Request
 router.get('/:id', middleware, singleRequest);
 
 module.exports = router;

@@ -13,6 +13,7 @@ import { ImpactPage } from './pages/public/ImpactPage';
 import { ContactPage } from './pages/public/ContactPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { LoginPage } from './pages/auth/LoginPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 
 import { DonorDashboard } from './pages/donor/DonorDashboard';
 import { AddResourcePage } from './pages/donor/AddResourcePage';
@@ -54,6 +55,7 @@ export default function App() {
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
             </Route>
 
             {/* Shared Authenticated Routes */}

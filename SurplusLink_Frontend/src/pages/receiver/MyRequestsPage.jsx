@@ -7,6 +7,10 @@ import { useToast } from '../../context/ToastContext';
 import { getCategoryImage } from '../../constants/domain';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { CustodyStepper } from '../../components/ui/CustodyStepper';
+import { LiveTrackingPanel } from '../../components/ui/LiveTrackingPanel';
+import { SkeletonRows } from '../../components/ui/Skeleton';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import { CopyIdButton } from '../../components/ui/CopyIdButton';
 
 export function MyRequestsPage() {
   const { user, token } = useAuth();
@@ -14,6 +18,8 @@ export function MyRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [statusFilter, setStatusFilter] = useState('All');
   const [loading, setLoading] = useState(true);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -31,13 +37,18 @@ export function MyRequestsPage() {
     load();
   }, [load]);
 
-  const handleCancel = async (id) => {
+  const confirmCancel = async () => {
+    if (!cancelTarget) return;
+    setCancelling(true);
     try {
-      await api.deleteRequest(id, token);
-      pushToast('Pending request cancelled.', 'success');
+      await api.cancelRequest(cancelTarget._id, token);
+      pushToast('Request cancelled and reserved inventory restored.', 'success');
+      setCancelTarget(null);
       load();
     } catch (err) {
       pushToast(err.message, 'error');
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -56,7 +67,7 @@ export function MyRequestsPage() {
       </div>
 
       <div className="category-pill-bar">
-        {['All', 'Pending', 'Accepted', 'Completed', 'Rejected'].map((tab) => {
+        {['All', 'Pending', 'Accepted', 'Volunteer Assigned', 'Picked Up', 'Delivered', 'Rejected', 'Cancelled'].map((tab) => {
           const count = tab === 'All' ? requests.length : requests.filter((r) => r.status === tab).length;
           return (
             <button
@@ -75,7 +86,7 @@ export function MyRequestsPage() {
       </div>
 
       {loading ? (
-        <p style={{ color: 'var(--text-muted)' }}>Loading your requests...</p>
+        <SkeletonRows count={4} />
       ) : requests.filter((r) => statusFilter === 'All' || r.status === statusFilter).length === 0 ? (
         <div className="empty-state">
           <div className="empty-state__icon">
@@ -100,10 +111,13 @@ export function MyRequestsPage() {
                     className="thumb-sm"
                   />
                   <div>
-                    <span className="mono" style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-                      REQUEST #{req._id.slice(-6)} · DONOR: {req.donorId?.name || 'Donor'}
-                    </span>
-                    <h2 style={{ fontSize: '1.25rem', marginTop: '0.15rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <CopyIdButton value={req._id} label={`#${req._id.slice(-6)}`} />
+                      <span className="mono" style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                        DONOR: {req.donorId?.name || 'Donor'}
+                      </span>
+                    </div>
+                    <h2 style={{ fontSize: '1.25rem', marginTop: '0.25rem' }}>
                       {req.resourceId?.title || 'Surplus Batch'}
                     </h2>
                     {req.message && (
@@ -116,11 +130,11 @@ export function MyRequestsPage() {
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <StatusBadge value={req.status} />
-                  {req.status === 'Pending' && (
+                  {['Pending', 'Accepted', 'Volunteer Assigned'].includes(req.status) && (
                     <button
                       type="button"
                       className="btn btn--outline btn--sm"
-                      onClick={() => handleCancel(req._id)}
+                      onClick={() => setCancelTarget(req)}
                     >
                       <Trash2 size={14} />
                       <span>Cancel</span>
@@ -130,10 +144,21 @@ export function MyRequestsPage() {
               </div>
 
               <CustodyStepper request={req} />
+              <LiveTrackingPanel requestId={req._id} status={req.status} />
             </article>
           ))}
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(cancelTarget)}
+        title="Cancel Pending Request?"
+        message={`Withdraw your request for "${cancelTarget?.resourceId?.title || 'this surplus batch'}"?`}
+        confirmLabel="Yes, Cancel Request"
+        busy={cancelling}
+        onConfirm={confirmCancel}
+        onClose={() => setCancelTarget(null)}
+      />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import { getCategoryImage } from '../../constants/domain';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { CustodyStepper } from '../../components/ui/CustodyStepper';
+import { LiveTrackingPanel } from '../../components/ui/LiveTrackingPanel';
 import { SkeletonRows } from '../../components/ui/Skeleton';
 import { CopyIdButton } from '../../components/ui/CopyIdButton';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
@@ -166,25 +167,29 @@ export function ReceivedRequestsPage() {
                 </div>
 
                 <CustodyStepper request={selected} />
+                <LiveTrackingPanel requestId={selected._id} status={selected.status} />
 
-                {selected.status === 'Pending' && (
+                {['Pending', 'Accepted', 'Volunteer Assigned'].includes(selected.status) && (
                   <div style={{ marginTop: '1.35rem' }}>
-                    <div className="alert alert--warning" style={{ marginBottom: '0.9rem', fontSize: '0.82rem' }}>
-                      <span>
-                        Accepting reserves this resource immediately and automatically rejects other pending requests for
-                        it.
-                      </span>
-                    </div>
+                    {selected.status === 'Pending' && (
+                      <div className="alert alert--warning" style={{ marginBottom: '0.9rem', fontSize: '0.82rem' }}>
+                        <span>
+                          Accepting deducts and reserves the requested quantity from your available batch.
+                        </span>
+                      </div>
+                    )}
                     <div style={{ display: 'flex', gap: '0.75rem' }}>
-                      <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled={busy}
-                        onClick={() => handleDecision(selected._id, 'Accepted')}
-                      >
-                        <Check size={16} />
-                        <span>Accept &amp; Reserve</span>
-                      </button>
+                      {selected.status === 'Pending' && (
+                        <button
+                          type="button"
+                          className="btn btn--primary"
+                          disabled={busy}
+                          onClick={() => handleDecision(selected._id, 'Accepted')}
+                        >
+                          <Check size={16} />
+                          <span>Accept &amp; Reserve</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="btn btn--outline"

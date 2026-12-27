@@ -1,17 +1,9 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, decodeJwtPayload } from '../services/api';
+import { disconnectSocket } from '../services/socket';
 
 const AuthContext = createContext(null);
 const TOKEN_KEY = 'surpluslink_token';
-const PROFILE_META_KEY = 'surpluslink_profile_meta';
-
-function readStoredProfiles() {
-  try {
-    return JSON.parse(localStorage.getItem(PROFILE_META_KEY) || '{}');
-  } catch {
-    return {};
-  }
-}
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => {
@@ -24,50 +16,77 @@ export function AuthProvider({ children }) {
     return raw;
   });
 
-  const user = useMemo(() => {
+  const [profile, setProfile] = useState(null);
+
+  const jwtUser = useMemo(() => {
     const payload = decodeJwtPayload(token);
     if (!payload) return null;
-    const profiles = readStoredProfiles();
-    const cached = profiles[payload.email] || {};
     return {
       id: payload.id,
       role: payload.role,
       email: payload.email,
       exp: payload.exp,
-      name: cached.name || payload.email?.split('@')[0] || 'Member',
-      city: cached.city || '',
-      state: cached.state || '',
-      address: cached.address || '',
-      phone: cached.phone || '',
-      pincode: cached.pincode || '',
+      name: payload.email?.split('@')[0] || 'Member',
     };
   }, [token]);
+
+  const refreshProfile = useCallback(async (overrideToken = null) => {
+    const active = overrideToken || token;
+    if (!active) {
+      setProfile(null);
+      return null;
+    }
+    try {
+      const me = await api.getProfile(active);
+      setProfile(me);
+      return me;
+    } catch (err) {
+      if (err.status === 401) {
+        localStorage.removeItem(TOKEN_KEY);
+        setToken('');
+        setProfile(null);
+      }
+      return null;
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (token) {
+      refreshProfile(token);
+    } else {
+      setProfile(null);
+    }
+  }, [token, refreshProfile]);
+
+  const user = useMemo(() => {
+    if (!jwtUser) return null;
+    if (!profile) return jwtUser;
+    return {
+      ...jwtUser,
+      ...profile,
+      id: profile._id || jwtUser.id,
+    };
+  }, [jwtUser, profile]);
 
   const login = useCallback(async (email, password) => {
     const res = await api.login({ email, password });
     localStorage.setItem(TOKEN_KEY, res.Token);
     setToken(res.Token);
+    if (res.user) {
+      setProfile(res.user);
+    }
     return decodeJwtPayload(res.Token);
   }, []);
 
   const register = useCallback(async (form) => {
-    const res = await api.register(form);
-    const profiles = readStoredProfiles();
-    profiles[form.email.trim().toLowerCase()] = {
-      name: form.name.trim(),
-      city: form.city.trim(),
-      state: form.state.trim(),
-      address: form.address.trim(),
-      phone: form.phone.trim(),
-      pincode: form.pincode.trim(),
-    };
-    localStorage.setItem(PROFILE_META_KEY, JSON.stringify(profiles));
-    return res;
+    return api.register(form);
   }, []);
 
   const logout = useCallback(() => {
+    disconnectSocket();
     localStorage.removeItem(TOKEN_KEY);
     setToken('');
+    setProfile(null);
   }, []);
 
   const value = useMemo(
@@ -78,8 +97,10 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      refreshProfile,
+      setProfile,
     }),
-    [token, user, login, register, logout]
+    [token, user, login, register, logout, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

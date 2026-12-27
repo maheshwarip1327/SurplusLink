@@ -1,115 +1,99 @@
-import React, { useEffect, useState } from 'react';
-import { Bell, CheckCircle2, Clock, Flag } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Bell, Check, CheckCheck, Clock, Flag } from 'lucide-react';
 import { api } from '../../services/api';
+import { getSocket } from '../../services/socket';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import { SkeletonRows } from '../../components/ui/Skeleton';
 
 export function NotificationsPage() {
-  const { user, token } = useAuth();
+  const { token } = useAuth();
+  const { pushToast } = useToast();
   const [alerts, setAlerts] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let active = true;
-    async function synthesize() {
-      const feed = [];
-      try {
-        if (user.role === 'Donor') {
-          const [resList, reqList] = await Promise.all([
-            api.getDonorResources(user.id, token),
-            api.getDonorRequests(user.id, token),
-          ]);
-          (reqList || []).forEach((r) => {
-            feed.push({
-              id: r._id,
-              kind: r.status === 'Pending' ? 'action' : 'done',
-              title: `Request ${r.status}: ${r.resourceId?.title || 'Batch'}`,
-              detail: `${r.receiverId?.name || 'Receiver'} requested ${r.requestedQuantity} ${r.resourceId?.unit || 'units'}.`,
-            });
-          });
-          (resList || []).forEach((item) => {
-            if (item.verificationStatus === 'Pending') {
-              feed.push({
-                id: `v-${item._id}`,
-                kind: 'action',
-                title: `Pending Admin Verification: ${item.title}`,
-                detail: 'Awaiting steward review before appearing to Receivers.',
-              });
-            }
-          });
-        } else if (user.role === 'Receiver') {
-          const reqs = await api.getReceiverRequests(user.id, token);
-          (reqs || []).forEach((r) => {
-            feed.push({
-              id: r._id,
-              kind: r.deliveryStatus === 'Delivered' ? 'done' : 'action',
-              title: `${r.resourceId?.title || 'Resource'} · ${r.status}`,
-              detail: `Pickup: ${r.pickupStatus} · Delivery: ${r.deliveryStatus}`,
-            });
-          });
-        } else if (user.role === 'Volunteer') {
-          const reqs = await api.getVolunteerRequests(user.id, token);
-          (reqs || []).forEach((r) => {
-            feed.push({
-              id: r._id,
-              kind: r.deliveryStatus === 'Delivered' ? 'done' : 'action',
-              title: `Dispatch: ${r.resourceId?.title || 'Parcel'}`,
-              detail: `${r.donorId?.name} -> ${r.receiverId?.name} (${r.pickupStatus} / ${r.deliveryStatus})`,
-            });
-          });
-        } else if (user.role === 'Admin') {
-          const [resList, reps] = await Promise.all([api.getResources(token), api.getReports(token)]);
-          (resList || [])
-            .filter((r) => r.verificationStatus === 'Pending')
-            .forEach((r) => {
-              feed.push({
-                id: `adm-r-${r._id}`,
-                kind: 'action',
-                title: `Verification Needed: ${r.title}`,
-                detail: `Submitted by ${r.donorId?.name || 'Donor'} in ${r.city}`,
-              });
-            });
-          (reps || [])
-            .filter((rp) => rp.status === 'Pending')
-            .forEach((rp) => {
-              feed.push({
-                id: `adm-rep-${rp._id}`,
-                kind: 'flag',
-                title: `Open Report: ${rp.reason}`,
-                detail: `Reported by ${rp.reportedBy?.name || 'Receiver'}`,
-              });
-            });
-        }
-      } finally {
-        if (active) {
-          setAlerts(feed);
-          setLoading(false);
-        }
-      }
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.getNotifications(token, {
+        unreadOnly: filter === 'unread' ? 'true' : undefined,
+        limit: 50,
+      });
+      setAlerts(Array.isArray(res?.data) ? res.data : []);
+      setUnreadCount(res?.unreadCount || 0);
+    } catch (err) {
+      pushToast(err.message, 'error');
+    } finally {
+      setLoading(false);
     }
-    synthesize();
-    return () => {
-      active = false;
+  }, [token, filter, pushToast]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useEffect(() => {
+    const sock = getSocket(token);
+    if (!sock) return undefined;
+    const onNew = (notif) => {
+      setAlerts((prev) => [notif, ...prev.filter((item) => item._id !== notif._id)]);
+      setUnreadCount((c) => c + 1);
     };
-  }, [user.id, user.role, token]);
+    const onReconnect = () => {
+      load();
+    };
+    sock.on('notification:new', onNew);
+    sock.on('connect', onReconnect);
+    return () => {
+      sock.off('notification:new', onNew);
+      sock.off('connect', onReconnect);
+    };
+  }, [token, load]);
+
+  const markRead = async (id) => {
+    try {
+      await api.markNotificationRead(id, token);
+      setAlerts((prev) => prev.map((a) => (a._id === id ? { ...a, isRead: true } : a)));
+      setUnreadCount((c) => Math.max(0, c - 1));
+    } catch (err) {
+      pushToast(err.message, 'error');
+    }
+  };
+
+  const markAllRead = async () => {
+    try {
+      await api.markAllNotificationsRead(token);
+      setAlerts((prev) => prev.map((a) => ({ ...a, isRead: true })));
+      setUnreadCount(0);
+      pushToast('All notifications marked as read.', 'success');
+    } catch (err) {
+      pushToast(err.message, 'error');
+    }
+  };
 
   return (
     <div>
       <div className="page-header">
         <div>
-          <span className="eyebrow">LIVE ACTIVITY STREAM</span>
+          <span className="eyebrow">REAL-TIME ACTIVITY STREAM</span>
           <h1 className="display-md" style={{ marginTop: '0.35rem' }}>
-            Notifications &amp; Custody Alerts
+            Notifications ({unreadCount} unread)
           </h1>
         </div>
+        {unreadCount > 0 && (
+          <button type="button" className="btn btn--outline btn--sm" onClick={markAllRead}>
+            <CheckCheck size={15} />
+            <span>Mark All Read</span>
+          </button>
+        )}
       </div>
 
       <div className="category-pill-bar">
         {[
-          { id: 'all', label: 'All Alerts' },
-          { id: 'action', label: 'Action Needed' },
-          { id: 'done', label: 'Completed' },
-          { id: 'flag', label: 'Flags' },
+          { id: 'all', label: 'All Notifications' },
+          { id: 'unread', label: `Unread (${unreadCount})` },
         ].map((t) => (
           <button
             key={t.id}
@@ -123,44 +107,57 @@ export function NotificationsPage() {
       </div>
 
       {loading ? (
-        <p style={{ color: 'var(--text-muted)' }}>Syncing live status alerts...</p>
-      ) : alerts.filter((a) => filter === 'all' || a.kind === filter).length === 0 ? (
+        <SkeletonRows count={4} />
+      ) : alerts.length === 0 ? (
         <div className="empty-state">
           <div className="empty-state__icon">
             <Bell size={22} />
           </div>
           <div style={{ fontWeight: 600 }}>All caught up</div>
           <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
-            New request decisions, volunteer checkpoints, and verification notices appear here automatically.
+            New request updates, volunteer assignments, and verification alerts appear here in real time.
           </p>
         </div>
       ) : (
         <div className="timeline-rail">
-          {alerts
-            .filter((a) => filter === 'all' || a.kind === filter)
-            .map((a) => (
-            <div
-              key={a.id}
-              className="surface-card timeline-node"
-              style={{ padding: '1.1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '0.9rem' }}
-            >
+          {alerts.map((a) => {
+            const isAlert = a.type === 'ADMIN_ALERT' || a.type === 'RESOURCE_EXPIRED' || a.type === 'REQUEST_REJECTED';
+            return (
               <div
-                className={`icon-medallion ${
-                  a.kind === 'done'
-                    ? 'icon-medallion--emerald'
-                    : a.kind === 'flag'
-                      ? 'icon-medallion--clay'
-                      : 'icon-medallion--amber'
-                }`}
+                key={a._id}
+                className="surface-card timeline-node"
+                style={{
+                  padding: '1.1rem 1.25rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.9rem',
+                  opacity: a.isRead ? 0.78 : 1,
+                  borderColor: a.isRead ? undefined : 'rgba(19, 99, 69, 0.35)',
+                }}
               >
-                {a.kind === 'done' ? <CheckCircle2 size={18} /> : a.kind === 'flag' ? <Flag size={18} /> : <Clock size={18} />}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+                  <div className={`icon-medallion ${isAlert ? 'icon-medallion--clay' : 'icon-medallion--emerald'}`}>
+                    {isAlert ? <Flag size={18} /> : <Clock size={18} />}
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 600 }}>{a.title}</div>
+                    <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>{a.message}</div>
+                    <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                      {new Date(a.createdAt).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+
+                {!a.isRead && (
+                  <button type="button" className="btn btn--outline btn--sm" onClick={() => markRead(a._id)}>
+                    <Check size={14} />
+                    <span>Mark Read</span>
+                  </button>
+                )}
               </div>
-              <div>
-                <div style={{ fontWeight: 600 }}>{a.title}</div>
-                <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>{a.detail}</div>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

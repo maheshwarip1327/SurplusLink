@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, HeartHandshake, Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { api } from '../../services/api';
 import { getRoleHomePath, useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { Modal } from '../../components/ui/Modal';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -14,6 +16,9 @@ export function LoginPage() {
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotBusy, setForgotBusy] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -133,7 +138,24 @@ export function LoginPage() {
 
               <div className="field">
                 <label className="field__label" htmlFor="login-password">
-                  Password
+                  <span>Password</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotEmail(email);
+                      setForgotOpen(true);
+                    }}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 0,
+                      fontSize: '0.78rem',
+                      color: 'var(--accent-primary)',
+                      fontWeight: 600,
+                    }}
+                  >
+                    Forgot password?
+                  </button>
                 </label>
                 <div style={{ position: 'relative' }}>
                   <input
@@ -195,6 +217,58 @@ export function LoginPage() {
           </div>
         </div>
       </section>
+
+      <Modal
+        open={forgotOpen}
+        title="Reset Your Password"
+        subtitle="Enter your registered email address to request a password reset link."
+        onClose={() => setForgotOpen(false)}
+      >
+        <form
+          className="form-grid"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setForgotBusy(true);
+            try {
+              const res = await api.forgotPassword(forgotEmail);
+              pushToast(res.message || 'Check your email for reset instructions.', 'success');
+              setForgotOpen(false);
+            } catch (err) {
+              pushToast(err.message, 'error');
+            } finally {
+              setForgotBusy(false);
+            }
+          }}
+        >
+          <div className="field">
+            <label className="field__label" htmlFor="forgot-email">
+              Registered Email
+            </label>
+            <input
+              id="forgot-email"
+              type="email"
+              className="field__input"
+              value={forgotEmail}
+              onChange={(e) => setForgotEmail(e.target.value)}
+              placeholder="you@domain.org"
+              required
+            />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem' }}>
+            <Link to="/reset-password" className="btn btn--ghost btn--sm" onClick={() => setForgotOpen(false)}>
+              Have a token?
+            </Link>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <button type="button" className="btn btn--ghost" onClick={() => setForgotOpen(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn--primary" disabled={forgotBusy}>
+                {forgotBusy ? 'Sending...' : 'Send Reset Link'}
+              </button>
+            </div>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

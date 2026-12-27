@@ -5,6 +5,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getCategoryImage } from '../../constants/domain';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SkeletonRows } from '../../components/ui/Skeleton';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
 
 export function VerifyResourcesPage() {
   const { token } = useAuth();
@@ -12,6 +14,8 @@ export function VerifyResourcesPage() {
   const [resources, setResources] = useState([]);
   const [filter, setFilter] = useState('All');
   const [loading, setLoading] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -39,13 +43,18 @@ export function VerifyResourcesPage() {
     }
   };
 
-  const handleDelete = async (id) => {
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await api.deleteResource(id, token);
+      await api.deleteResource(deleteTarget._id, token);
       pushToast('Resource deleted.', 'success');
+      setDeleteTarget(null);
       load();
     } catch (err) {
       pushToast(err.message, 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -82,7 +91,7 @@ export function VerifyResourcesPage() {
       </div>
 
       {loading ? (
-        <p style={{ color: 'var(--text-muted)' }}>Loading submitted resources...</p>
+        <SkeletonRows count={4} />
       ) : filtered.length === 0 ? (
         <div className="empty-state">
           <ShieldCheck size={24} style={{ color: 'var(--accent-primary)', marginBottom: '0.5rem' }} />
@@ -154,7 +163,7 @@ export function VerifyResourcesPage() {
                         type="button"
                         className="btn btn--ghost btn--sm"
                         disabled={item.status === 'Reserved'}
-                        onClick={() => handleDelete(item._id)}
+                        onClick={() => setDeleteTarget(item)}
                         title={item.status === 'Reserved' ? 'Reserved resources cannot be deleted' : 'Delete'}
                       >
                         <Trash2 size={14} />
@@ -167,6 +176,16 @@ export function VerifyResourcesPage() {
           </table>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Submitted Resource?"
+        message={`Permanently delete "${deleteTarget?.title || ''}" from the platform?`}
+        confirmLabel="Delete Resource"
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

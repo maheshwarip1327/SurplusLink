@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, MapPin, PackageCheck, Phone, Truck } from 'lucide-react';
+import { ArrowLeft, MapPin, Navigation, PackageCheck, Phone, Truck } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getCategoryImage } from '../../constants/domain';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { CustodyStepper } from '../../components/ui/CustodyStepper';
+import { LiveTrackingPanel } from '../../components/ui/LiveTrackingPanel';
 
 export function VolunteerRequestDetailPage() {
   const { id } = useParams();
@@ -16,6 +17,9 @@ export function VolunteerRequestDetailPage() {
   const [reqData, setReqData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [latInput, setLatInput] = useState('');
+  const [lngInput, setLngInput] = useState('');
+  const [sendingGps, setSendingGps] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -50,7 +54,7 @@ export function VolunteerRequestDetailPage() {
     setBusy(true);
     try {
       await api.markDelivery(reqData._id, token);
-      pushToast('Delivery confirmed! Request and Resource marked Completed.', 'success');
+      pushToast('Delivery confirmed! Custody closed cleanly.', 'success');
       await load();
     } catch (err) {
       pushToast(err.message, 'error');
@@ -59,8 +63,41 @@ export function VolunteerRequestDetailPage() {
     }
   };
 
+  const sendCoordinates = async (lat, lng) => {
+    setSendingGps(true);
+    try {
+      await api.updateVolunteerLocation(reqData._id, Number(lat), Number(lng), token);
+      pushToast('Live GPS location broadcast to Donor & Receiver.', 'success');
+      await load();
+    } catch (err) {
+      pushToast(err.message, 'error');
+    } finally {
+      setSendingGps(false);
+    }
+  };
+
+  const shareBrowserGps = () => {
+    if (!navigator.geolocation) {
+      return pushToast('Browser geolocation is unavailable; enter coordinates below.', 'error');
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setLatInput(String(lat));
+        setLngInput(String(lng));
+        sendCoordinates(lat, lng);
+      },
+      () => {
+        pushToast('Location permission denied. You can enter coordinates manually below.', 'error');
+      }
+    );
+  };
+
   if (loading) return <p style={{ color: 'var(--text-muted)' }}>Loading custody checkpoint...</p>;
   if (!reqData) return <div className="empty-state">Dispatch record not found.</div>;
+
+  const isActiveDelivery = ['Volunteer Assigned', 'Picked Up'].includes(reqData.status);
 
   return (
     <div>
@@ -97,6 +134,59 @@ export function VolunteerRequestDetailPage() {
           </div>
 
           <CustodyStepper request={reqData} />
+
+          {isActiveDelivery && (
+            <div
+              style={{
+                marginTop: '1.35rem',
+                padding: '1.15rem',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--bg-canvas)',
+                border: '1px solid rgba(19, 99, 69, 0.25)',
+              }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+                <div>
+                  <div className="mono" style={{ fontSize: '0.73rem', color: 'var(--accent-primary)', fontWeight: 600 }}>
+                    LIVE GPS TRACKING BROADCAST
+                  </div>
+                  <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                    Share your real-time coordinates with the Donor and Receiver during this active delivery.
+                  </div>
+                </div>
+                <button type="button" className="btn btn--primary btn--sm" disabled={sendingGps} onClick={shareBrowserGps}>
+                  <Navigation size={14} />
+                  <span>{sendingGps ? 'Broadcasting...' : 'Share Current GPS'}</span>
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginTop: '0.85rem' }}>
+                <input
+                  className="field__input mono"
+                  style={{ flex: '1 1 140px' }}
+                  value={latInput}
+                  onChange={(e) => setLatInput(e.target.value)}
+                  placeholder="Latitude (-90..90)"
+                />
+                <input
+                  className="field__input mono"
+                  style={{ flex: '1 1 140px' }}
+                  value={lngInput}
+                  onChange={(e) => setLngInput(e.target.value)}
+                  placeholder="Longitude (-180..180)"
+                />
+                <button
+                  type="button"
+                  className="btn btn--outline btn--sm"
+                  disabled={sendingGps || !latInput || !lngInput}
+                  onClick={() => sendCoordinates(latInput, lngInput)}
+                >
+                  Send Coordinates
+                </button>
+              </div>
+              <LiveTrackingPanel requestId={reqData._id} status={reqData.status} />
+            </div>
+          )}
 
           <div className="split-pane" style={{ marginTop: '1.5rem' }}>
             <div

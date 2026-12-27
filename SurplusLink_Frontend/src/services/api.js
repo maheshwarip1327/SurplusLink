@@ -33,9 +33,9 @@ export class ApiError extends Error {
   }
 }
 
-async function liveFetch(path, options = {}, token = null) {
+async function liveFetch(path, options = {}, token = null, isFormData = false) {
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(options.headers || {}),
   };
   if (token) {
@@ -49,7 +49,7 @@ async function liveFetch(path, options = {}, token = null) {
     });
   } catch {
     throw new ApiError(
-      'Cannot reach SurplusLink Backend (http://localhost:5000). Please make sure SurplusLink_Backend is running (npm start).',
+      'Cannot reach SurplusLink server. Please ensure the backend service is running.',
       0
     );
   }
@@ -66,8 +66,8 @@ async function liveFetch(path, options = {}, token = null) {
   return data;
 }
 
-// Live API surface matching all 24 SurplusLink_Backend endpoints
 export const api = {
+  // Auth & Password Reset
   async register(payload) {
     return liveFetch('/users/register', {
       method: 'POST',
@@ -89,8 +89,53 @@ export const api = {
     });
   },
 
-  async getResources(token) {
-    return liveFetch('/resources', { method: 'GET' }, token);
+  async forgotPassword(email) {
+    return liveFetch('/users/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email: String(email || '').trim().toLowerCase() }),
+    });
+  },
+
+  async resetPassword(token, newPassword) {
+    return liveFetch('/users/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, newPassword }),
+    });
+  },
+
+  // Profile Management
+  async getProfile(token) {
+    return liveFetch('/users/me', { method: 'GET' }, token);
+  },
+
+  async updateProfile(payload, token) {
+    return liveFetch('/users/me', { method: 'PATCH', body: JSON.stringify(payload) }, token);
+  },
+
+  async uploadProfileImage(file, token) {
+    const form = new FormData();
+    form.append('image', file);
+    return liveFetch('/users/profile/image', { method: 'PATCH', body: form }, token, true);
+  },
+
+  async changePassword(currentPassword, newPassword, token) {
+    return liveFetch(
+      '/users/change-password',
+      { method: 'PATCH', body: JSON.stringify({ currentPassword, newPassword }) },
+      token
+    );
+  },
+
+  // Resources
+  async getResources(token, query = {}) {
+    const params = new URLSearchParams();
+    Object.entries(query).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        params.set(k, String(v));
+      }
+    });
+    const qs = params.toString();
+    return liveFetch(`/resources${qs ? `?${qs}` : ''}`, { method: 'GET' }, token);
   },
 
   async addResource(payload, token) {
@@ -109,8 +154,23 @@ export const api = {
     return liveFetch(`/resources/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }, token);
   },
 
+  async uploadResourceImage(id, file, token) {
+    const form = new FormData();
+    form.append('image', file);
+    return liveFetch(`/resources/${id}/image`, { method: 'PATCH', body: form }, token, true);
+  },
+
+  async deactivateResource(id, token) {
+    return liveFetch(`/resources/${id}/deactivate`, { method: 'PATCH' }, token);
+  },
+
   async deleteResource(id, token) {
     return liveFetch(`/resources/${id}`, { method: 'DELETE' }, token);
+  },
+
+  // Requests & Donor Matching
+  async matchDonors(payload, token) {
+    return liveFetch('/requests/match', { method: 'POST', body: JSON.stringify(payload) }, token);
   },
 
   async createRequest(payload, token) {
@@ -137,8 +197,32 @@ export const api = {
     return liveFetch(`/requests/${id}/${status}`, { method: 'PATCH' }, token);
   },
 
+  async cancelRequest(id, token) {
+    return liveFetch(`/requests/${id}/cancel`, { method: 'PATCH' }, token);
+  },
+
   async deleteRequest(id, token) {
     return liveFetch(`/requests/${id}`, { method: 'DELETE' }, token);
+  },
+
+  async getRequestTracking(id, token) {
+    return liveFetch(`/requests/${id}/tracking`, { method: 'GET' }, token);
+  },
+
+  // Admin
+  async getUsers(token, query = {}) {
+    const params = new URLSearchParams();
+    Object.entries(query).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        params.set(k, String(v));
+      }
+    });
+    const qs = params.toString();
+    return liveFetch(`/admin/users${qs ? `?${qs}` : ''}`, { method: 'GET' }, token);
+  },
+
+  async getUserById(id, token) {
+    return liveFetch(`/admin/users/${id}`, { method: 'GET' }, token);
   },
 
   async verifyUser(id, isVerified, token) {
@@ -149,24 +233,60 @@ export const api = {
     return liveFetch(`/admin/users/${id}/active`, { method: 'PATCH', body: JSON.stringify({ isActive }) }, token);
   },
 
+  async adminUpdateVolunteerAvailability(id, payload, token) {
+    return liveFetch(`/admin/users/${id}/availability`, { method: 'PATCH', body: JSON.stringify(payload) }, token);
+  },
+
   async verifyResource(id, verificationStatus, token) {
     return liveFetch(`/admin/resources/${id}/verify`, { method: 'PATCH', body: JSON.stringify({ verificationStatus }) }, token);
   },
 
-  async assignVolunteer(requestId, volunteerId, token) {
-    return liveFetch(`/admin/requests/${requestId}/assign/${volunteerId}`, { method: 'PATCH' }, token);
+  async assignVolunteer(requestId, volunteerId, token, reason = '') {
+    return liveFetch(
+      `/admin/requests/${requestId}/assign/${volunteerId}`,
+      { method: 'PATCH', body: JSON.stringify({ reason }) },
+      token
+    );
   },
 
-  async getReports(token) {
-    return liveFetch('/admin/reports', { method: 'GET' }, token);
+  async getReports(token, query = {}) {
+    const params = new URLSearchParams();
+    Object.entries(query).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        params.set(k, String(v));
+      }
+    });
+    const qs = params.toString();
+    return liveFetch(`/admin/reports${qs ? `?${qs}` : ''}`, { method: 'GET' }, token);
   },
 
-  async updateReport(id, status, token) {
-    return liveFetch(`/admin/reports/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }, token);
+  async updateReport(id, status, token, resolutionNotes = '') {
+    return liveFetch(
+      `/admin/reports/${id}`,
+      { method: 'PATCH', body: JSON.stringify({ status, resolutionNotes }) },
+      token
+    );
   },
 
+  async getAuditLogs(token, query = {}) {
+    const params = new URLSearchParams();
+    Object.entries(query).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        params.set(k, String(v));
+      }
+    });
+    const qs = params.toString();
+    return liveFetch(`/admin/audit-logs${qs ? `?${qs}` : ''}`, { method: 'GET' }, token);
+  },
+
+  // Reports (Receiver)
   async createReport(payload, token) {
     return liveFetch('/reports', { method: 'POST', body: JSON.stringify(payload) }, token);
+  },
+
+  // Volunteer
+  async updateVolunteerAvailability(isAvailable, token) {
+    return liveFetch('/volunteer/availability', { method: 'PATCH', body: JSON.stringify({ isAvailable }) }, token);
   },
 
   async markPickup(requestId, token) {
@@ -175,5 +295,49 @@ export const api = {
 
   async markDelivery(requestId, token) {
     return liveFetch(`/volunteer/requests/${requestId}/delivery`, { method: 'PATCH' }, token);
+  },
+
+  async updateVolunteerLocation(requestId, latitude, longitude, token) {
+    return liveFetch(
+      `/volunteer/requests/${requestId}/location`,
+      { method: 'PATCH', body: JSON.stringify({ latitude, longitude }) },
+      token
+    );
+  },
+
+  // Notifications
+  async getNotifications(token, query = {}) {
+    const params = new URLSearchParams();
+    Object.entries(query).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        params.set(k, String(v));
+      }
+    });
+    const qs = params.toString();
+    return liveFetch(`/notifications${qs ? `?${qs}` : ''}`, { method: 'GET' }, token);
+  },
+
+  async markNotificationRead(id, token) {
+    return liveFetch(`/notifications/${id}/read`, { method: 'PATCH' }, token);
+  },
+
+  async markAllNotificationsRead(token) {
+    return liveFetch('/notifications/read-all', { method: 'PATCH' }, token);
+  },
+
+  // Analytics & Impact (Real MongoDB Aggregates)
+  async getPublicImpact() {
+    return liveFetch('/analytics/impact', { method: 'GET' });
+  },
+
+  async getAdminAnalytics(token, query = {}) {
+    const params = new URLSearchParams();
+    Object.entries(query).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        params.set(k, String(v));
+      }
+    });
+    const qs = params.toString();
+    return liveFetch(`/admin/analytics${qs ? `?${qs}` : ''}`, { method: 'GET' }, token);
   },
 };
