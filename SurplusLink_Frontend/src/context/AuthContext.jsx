@@ -70,12 +70,20 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => {
     const res = await api.login({ email, password });
-    localStorage.setItem(TOKEN_KEY, res.Token);
-    setToken(res.Token);
-    if (res.user) {
+    const receivedToken = res?.Token || res?.token;
+    const decoded = decodeJwtPayload(receivedToken);
+    if (!receivedToken || !decoded) {
+      throw new Error(res?.message || 'Unable to establish a valid login session. Please check the server connection.');
+    }
+    localStorage.setItem(TOKEN_KEY, receivedToken);
+    setToken(receivedToken);
+    if (res?.user) {
       setProfile(res.user);
     }
-    return decodeJwtPayload(res.Token);
+    return {
+      ...decoded,
+      role: decoded.role || res?.user?.role,
+    };
   }, []);
 
   const register = useCallback(async (form) => {

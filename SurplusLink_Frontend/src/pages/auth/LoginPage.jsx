@@ -26,6 +26,9 @@ export function LoginPage() {
     setLoading(true);
     try {
       const payload = await login(email, password);
+      if (!payload?.role) {
+        throw new Error('Unable to determine your account role. Please try again.');
+      }
       pushToast(`Signed in as ${payload.role}`, 'success');
       navigate(getRoleHomePath(payload.role));
     } catch (err) {
