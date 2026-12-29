@@ -23,6 +23,7 @@ export const RESOURCE_UNITS = [
   'Bundles',
   'Notebooks',
   'Books',
+  'Kits',
 ];
 
 export const PUBLIC_ROLES = ['Donor', 'Receiver', 'Volunteer'];
