@@ -21,14 +21,15 @@ const buildCorsOptions = () => {
     const raw = process.env.CORS_ORIGIN || '';
     const allowedOrigins = raw
         .split(',')
-        .map((o) => o.trim())
+        .map((o) => o.trim().replace(/\/+$/, ''))
         .filter(Boolean);
 
     return {
         origin: (origin, callback) => {
             if (!origin) return callback(null, true);
+            const normalizedOrigin = origin.trim().replace(/\/+$/, '');
             if (allowedOrigins.length > 0) {
-                if (allowedOrigins.includes(origin)) return callback(null, true);
+                if (allowedOrigins.includes(normalizedOrigin)) return callback(null, true);
                 return callback(new Error('Not allowed by CORS'));
             }
             if (process.env.NODE_ENV === 'production') {

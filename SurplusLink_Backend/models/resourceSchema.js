@@ -46,7 +46,7 @@ const resourceSchema = new mongoose.Schema({
     },
     unit: {
         type: String,
-        enum: ["Kg", "Grams", "Litres", "Packets", "Packs", "Pieces", "Pairs", "Dozen", "Sets", "Boxes", "Bottles", "Bundles", "Notebooks", "Books"],
+        enum: ["Kg", "Grams", "Litres", "Packets", "Packs", "Pieces", "Pairs", "Dozen", "Sets", "Boxes", "Bottles", "Bundles", "Notebooks", "Books", "Kits"],
         required: [true, "Unit Is Required"]
     },
     image: {
