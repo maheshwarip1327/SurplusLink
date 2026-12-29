@@ -53,7 +53,9 @@ export function DonorDashboard() {
 
   const available = resources.filter((r) => r.status === 'Available').length;
   const reserved = resources.filter((r) => r.status === 'Reserved').length;
-  const completed = resources.filter((r) => r.status === 'Completed').length;
+  const completed =
+    requests.filter((r) => ['Delivered', 'Completed'].includes(r.status) || r.deliveryStatus === 'Delivered').length ||
+    resources.filter((r) => r.status === 'Completed').length;
   const pendingRequests = requests.filter((r) => r.status === 'Pending');
 
   return (

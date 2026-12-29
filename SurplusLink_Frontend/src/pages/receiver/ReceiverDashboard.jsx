@@ -36,8 +36,12 @@ export function ReceiverDashboard() {
     };
   }, [user.id, token]);
 
-  const activeReqs = requests.filter((r) => ['Pending', 'Accepted'].includes(r.status));
-  const completedReqs = requests.filter((r) => r.status === 'Completed');
+  const activeReqs = requests.filter((r) =>
+    ['Pending', 'Accepted', 'Volunteer Assigned', 'Picked Up'].includes(r.status)
+  );
+  const completedReqs = requests.filter(
+    (r) => ['Delivered', 'Completed'].includes(r.status) || r.deliveryStatus === 'Delivered'
+  );
   const spotlightReq = activeReqs[0];
 
   return (
